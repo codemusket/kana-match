@@ -1,0 +1,72 @@
+import { test, expect } from '@playwright/test';
+
+const SEED = 1;
+const ROWS_A_KA = ['a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko'];
+
+async function ready(page) {
+  await page.evaluate(() => document.fonts.ready);
+}
+
+test('setup screen', async ({ page }) => {
+  await page.goto(`/?seed=${SEED}`);
+  await expect(page.getByRole('radio', { name: /hiragana ↔ romaji/i })).toBeChecked();
+  await ready(page);
+  await expect(page).toHaveScreenshot('01-setup.png', { fullPage: true });
+});
+
+test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
+  await page.goto(`/?seed=${SEED}`);
+  await page.getByRole('button', { name: /start/i }).click();
+
+  const down = page.getByRole('button', { name: /face-down card/i });
+  await expect(down).toHaveCount(20);
+  await ready(page);
+  await expect(page).toHaveScreenshot('02-board.png', { fullPage: true });
+
+  // Mismatch: both flip back
+  await page.getByTestId('card-a-hiragana').click();
+  await page.getByTestId('card-i-romaji').click();
+  await expect(page.getByText('Moves: 1')).toBeVisible();
+  await expect(down).toHaveCount(20);
+
+  // One match plus one card face up
+  await page.getByTestId('card-a-hiragana').click();
+  await page.getByTestId('card-a-romaji').click();
+  await page.getByTestId('card-ka-hiragana').click();
+  await expect(page.getByText('Pairs: 1 / 10')).toBeVisible();
+  await expect(page).toHaveScreenshot('03-mid-game.png', { fullPage: true });
+  await page.getByTestId('card-ka-romaji').click();
+
+  for (const r of ROWS_A_KA.filter((r) => r !== 'a' && r !== 'ka')) {
+    await page.getByTestId(`card-${r}-hiragana`).click();
+    await page.getByTestId(`card-${r}-romaji`).click();
+  }
+  await expect(page.getByRole('heading', { name: /やった/ })).toBeVisible();
+  await expect(page.getByText('All pairs in 11 moves.')).toBeVisible();
+  await expect(page).toHaveScreenshot('04-win.png');
+
+  await page.getByRole('button', { name: /play again/i }).click();
+  await expect(down).toHaveCount(20);
+});
+
+test('katakana-hiragana mode', async ({ page }) => {
+  await page.goto(`/?seed=${SEED}`);
+  await page.getByRole('radio', { name: /hiragana ↔ katakana/i }).check();
+  await page.getByRole('button', { name: /start/i }).click();
+  await page.getByTestId('card-ki-hiragana').click();
+  await page.getByTestId('card-ki-katakana').click();
+  await expect(page.getByRole('button', { name: 'matched katakana キ (ki)' })).toBeDisabled();
+  await page.getByTestId('card-u-katakana').click();
+  await ready(page);
+  await expect(page).toHaveScreenshot('05-hira-kata.png', { fullPage: true });
+});
+
+test('keyboard play', async ({ page }) => {
+  await page.goto(`/?seed=${SEED}`);
+  await page.getByRole('button', { name: /start/i }).click();
+  await page.getByTestId('card-o-hiragana').focus();
+  await page.keyboard.press('Enter');
+  await page.getByTestId('card-o-romaji').focus();
+  await page.keyboard.press('Space');
+  await expect(page.getByText('Pairs: 1 / 10')).toBeVisible();
+});

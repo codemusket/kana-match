@@ -1,0 +1,47 @@
+# Kana Match — Spec
+
+A memory (concentration) card game that teaches beginners hiragana and katakana.
+Card art takes cues from hanafuda; a karuta mode is planned next.
+
+## Milestone 1: First playable ("find the fun")
+
+### Epic A: Kana data
+- **A1** As a learner, the game knows all 46 basic hiragana and katakana with their romaji (Hepburn: shi, chi, tsu, fu, n).
+- **A2** Kana are grouped by row (a, ka, sa, ta, na, ha, ma, ya, ra, wa+n) so I can practise a few rows at a time.
+- **A3** Kana data sits behind a provider interface (`getKana({ rows })`) so the source can change later.
+
+### Epic B: Deck building
+- **B1** I pick a pair mode:
+  - `hira-romaji`: hiragana card matches its romaji card
+  - `kata-romaji`: katakana card matches its romaji card
+  - `hira-kata`: hiragana card matches the same sound in katakana
+- **B2** I pick which rows to play; each kana in those rows becomes one pair (two cards).
+- **B3** Decks are shuffled with an injectable random source, so a seed gives the same layout every time (tests and screenshots rely on this).
+
+### Epic C: Game rules (pure engine, no UI)
+- **C1** All cards start face down.
+- **C2** I flip one card, then a second. If they share a pair, both stay face up as matched.
+- **C3** If they do not match, both turn face down again after a short pause; I cannot flip a third card meanwhile.
+- **C4** Flipping a matched or already face-up card does nothing.
+- **C5** Each two-card attempt counts as one move.
+- **C6** When every pair is matched the game is won.
+
+### Epic D: Play screen
+- **D1** A setup screen lets me choose pair mode and rows, then Start.
+- **D2** Cards sit face down in a grid with a hanafuda-style back (deep red, gold border, a motif).
+- **D3** Face-up cards show the kana large; romaji cards show Latin text in a different style so the two kinds are told apart.
+- **D4** A matched pair shows the reading under the kana and stays visible.
+- **D5** Move counter and pairs-found counter are on screen.
+- **D6** A win banner shows the move count with Play again and Change setup buttons.
+- **D7** Works with mouse, touch and keyboard (cards are buttons with accessible labels).
+
+### Testing
+- Unit: Vitest for data, deck and engine; Testing Library for components. Full coverage target.
+- E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`.
+- `?seed=N` in the URL fixes the shuffle for tests and screenshots.
+
+## Next milestones (not in M1)
+- Karuta mode: a kana sound is played (speech behind a `Speaker` interface), grab the matching card from a spread before the timer.
+- Dakuten / handakuten / combo kana rows.
+- Hanafuda month themes for card backs.
+- Progress tracking per kana.

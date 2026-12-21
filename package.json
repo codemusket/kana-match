@@ -1,0 +1,9 @@
+{
+  "name": "nihongo-tanoshi",
+  "private": true,
+  "workspaces": ["apps/*"],
+  "scripts": {
+    "test": "npm test --workspaces",
+    "e2e": "npm run e2e --workspaces"
+  }
+}
