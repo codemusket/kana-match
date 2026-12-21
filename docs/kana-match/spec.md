@@ -35,6 +35,10 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 - **D6** A win banner shows the move count with Play again and Change setup buttons.
 - **D7** Works with mouse, touch and keyboard (cards are buttons with accessible labels).
 
+### Epic E: Release
+- **E1** The game is live at https://codemusket.github.io/kana-match/ and every script, style and font loads from under `/kana-match/`.
+- **E2** Each push to `main` builds and deploys the site to GitHub Pages.
+
 ### Testing
 - Unit: Vitest for data, deck and engine; Testing Library for components. Full coverage target.
 - E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`.

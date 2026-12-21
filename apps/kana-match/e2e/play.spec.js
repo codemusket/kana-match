@@ -8,14 +8,14 @@ async function ready(page) {
 }
 
 test('setup screen', async ({ page }) => {
-  await page.goto(`/?seed=${SEED}`);
+  await page.goto(`./?seed=${SEED}`);
   await expect(page.getByRole('radio', { name: /hiragana ↔ romaji/i })).toBeChecked();
   await ready(page);
   await expect(page).toHaveScreenshot('01-setup.png', { fullPage: true });
 });
 
 test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
-  await page.goto(`/?seed=${SEED}`);
+  await page.goto(`./?seed=${SEED}`);
   await page.getByRole('button', { name: /start/i }).click();
 
   const down = page.getByRole('button', { name: /face-down card/i });
@@ -50,7 +50,7 @@ test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
 });
 
 test('katakana-hiragana mode', async ({ page }) => {
-  await page.goto(`/?seed=${SEED}`);
+  await page.goto(`./?seed=${SEED}`);
   await page.getByRole('radio', { name: /hiragana ↔ katakana/i }).check();
   await page.getByRole('button', { name: /start/i }).click();
   await page.getByTestId('card-ki-hiragana').click();
@@ -62,11 +62,22 @@ test('katakana-hiragana mode', async ({ page }) => {
 });
 
 test('keyboard play', async ({ page }) => {
-  await page.goto(`/?seed=${SEED}`);
+  await page.goto(`./?seed=${SEED}`);
   await page.getByRole('button', { name: /start/i }).click();
   await page.getByTestId('card-o-hiragana').focus();
   await page.keyboard.press('Enter');
   await page.getByTestId('card-o-romaji').focus();
   await page.keyboard.press('Space');
   await expect(page.getByText('Pairs: 1 / 10')).toBeVisible();
+});
+
+test('loads every asset from under the GitHub Pages base path', async ({ page, baseURL }) => {
+  const assets = [];
+  page.on('request', (req) => {
+    if (['script', 'stylesheet', 'font'].includes(req.resourceType())) assets.push(req.url());
+  });
+  await page.goto(`./?seed=${SEED}`);
+  await ready(page);
+  expect(assets.length).toBeGreaterThan(0);
+  for (const url of assets) expect(url.startsWith(baseURL)).toBe(true);
 });

@@ -2,6 +2,8 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
+  // Served from https://codemusket.github.io/kana-match/ (GitHub Pages project site).
+  base: '/kana-match/',
   plugins: [react()],
   test: {
     environment: 'jsdom',
