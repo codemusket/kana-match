@@ -1,16 +1,17 @@
-export default function Card({ card, state, onFlip }) {
-  const showing = state !== 'down';
+// `side` colours the back; without one, every back looks the same.
+export default function Card({ card, state, side = 'kana', onFlip }) {
+  const showing = state === 'up' || state === 'matched';
   const label =
-    state === 'down' ? 'face-down card'
+    !showing ? 'face-down card'
     : state === 'matched' ? `matched ${card.kind} ${card.face} (${card.romaji})`
     : `${card.kind} ${card.face}`;
   return (
     <button
       type="button"
       data-testid={`card-${card.id}`}
-      className={`card card--${state} card--${card.kind}`}
+      className={`card card--${state} card--${card.kind} card--${side}`}
       aria-label={label}
-      disabled={state === 'matched'}
+      disabled={state === 'matched' || state === 'blocked'}
       onClick={() => onFlip(card.id)}
     >
       <span data-testid="card" data-card-id={card.id} hidden />

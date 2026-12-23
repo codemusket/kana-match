@@ -69,10 +69,20 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 /* One labelled row per kana row. A line is always 5 columns, so it never wraps. Wide screens put the answers to
    the right of their kana line, narrow ones below it. */
 .board { display: grid; gap: 14px; }
-.board__row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 8px minmax(0, 1fr); gap: 10px; align-items: center; }
-.board__line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.board__row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 16px minmax(0, 1fr); gap: 6px; align-items: center; }
+.board__line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; padding: 8px; border-radius: 12px; }
+.board__line--kana { background: #c0392b26; }
+.board__line--answers { background: #4f9a7a2e; }
 .board__line + .board__line { grid-column: 4; }
 .board__label { color: var(--gold); font-style: italic; font-size: 1.1rem; text-align: center; }
+/* The name of each side, always in view. The side to pick from next lights up. */
+.board__sides { position: sticky; top: 8px; z-index: 1; }
+.side { padding: 6px 12px; border-radius: 999px; font-weight: 600; text-align: center; transition: opacity .15s ease; }
+.side--kana { grid-column: 2; background: var(--shu-dark); }
+.side--answers { grid-column: 4; background: var(--pine); }
+.side--off { opacity: .35; }
+.side--next { box-shadow: 0 0 0 2px var(--gold); }
+
 /* A full shuffle: one plain grid. */
 .board__all { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 14px 10px; }
 
@@ -89,6 +99,14 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
     linear-gradient(180deg, var(--shu) 0 70%, var(--ink) 70% 100%);                 /* sky + ground */
   box-shadow: inset 0 0 0 2px var(--gold);
 }
+
+.card--answers .card__back { border-color: #1f3f32;
+  background:
+    radial-gradient(circle at 50% 38%, var(--paper) 0 12%, transparent 13%),         /* moon */
+    repeating-linear-gradient(45deg, #0000 0 10px, #ffffff12 10px 12px),
+    linear-gradient(180deg, #3f7d63 0 70%, var(--ink) 70% 100%);
+}
+.card--blocked { opacity: .3; cursor: not-allowed; }
 
 .card--up, .card--matched { background: var(--paper); color: var(--ink); border: 5px solid var(--ink); }
 .card__face { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; }
@@ -157,6 +175,8 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 @media (max-width: 720px) {
   .board { gap: 20px; }
   .board__all { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .board__row { grid-template-columns: 22px minmax(0, 1fr); gap: 8px 6px; }
-  .board__line, .board__line + .board__line { grid-column: 2; gap: 8px; }
+  .board__row { grid-template-columns: 18px minmax(0, 1fr); gap: 6px 4px; }
+  .board__line, .board__line + .board__line { grid-column: 2; gap: 6px; padding: 6px; }
+  .board__sides { grid-template-columns: 18px minmax(0, 1fr) minmax(0, 1fr); }
+  .side--answers { grid-column: 3; }
 }

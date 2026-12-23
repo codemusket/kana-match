@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { newGame, flip, settle, isWon } from './engine.js';
+import { newGame, flip, settle, isBlocked, isWon } from './engine.js';
 
 const cards = [
   { id: 'a1', pairId: 'a', kind: 'hiragana' }, { id: 'a2', pairId: 'a', kind: 'romaji' },
@@ -61,6 +61,27 @@ describe('engine', () => {
     let g = newGame(ji);
     for (const id of ['じ', 'ji2', 'ji1', 'ぢ']) g = flip(g, id);
     expect(isWon(g)).toBe(true);
+  });
+
+  it('C5a: with sides, a second card from the same side is ignored and free', () => {
+    let g = flip(newGame(cards, { sides: true }), 'a1');
+    expect(isBlocked(g, 'i1')).toBe(true);
+    expect(isBlocked(g, 'a1')).toBe(false);
+    expect(isBlocked(g, 'i2')).toBe(false);
+    expect(flip(g, 'i1')).toBe(g);
+    g = flip(g, 'i2');
+    expect(g).toMatchObject({ faceUp: ['a1', 'i2'], moves: 1, pending: true });
+    expect(isBlocked(g, 'i1')).toBe(false);
+    g = flip(settle(g), 'i2');
+    expect(isBlocked(g, 'a2')).toBe(true);
+    expect(isBlocked(g, 'a1')).toBe(false);
+  });
+
+  it('C5a: matched cards are not blocked, and without sides nothing is', () => {
+    let g = newGame(cards, { sides: true });
+    for (const id of ['a1', 'a2', 'i1']) g = flip(g, id);
+    expect(isBlocked(g, 'a1')).toBe(false);
+    expect(isBlocked(flip(newGame(cards), 'a1'), 'i1')).toBe(false);
   });
 
   it('C6: won when every card is matched', () => {

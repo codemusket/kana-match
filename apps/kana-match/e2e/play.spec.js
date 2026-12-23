@@ -179,6 +179,18 @@ test('D2a/H4: rows of any length stay labelled lines, and shared readings are in
   expect(await spills(page, '.card__glyph')).toEqual([]);
 });
 
+test('C5a/D2d: after a flip, its own side is dimmed and tapping it is free', async ({ page }) => {
+  await openSetup(page);
+  await page.getByRole('button', { name: /start/i }).click();
+  await page.getByTestId('card-a-hiragana').click();
+  await expect(page.getByTestId('card-i-hiragana')).toBeDisabled();
+  await page.getByTestId('card-i-hiragana').click({ force: true });
+  await expect(page.getByText('Moves: 0')).toBeVisible();
+  await ready(page);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot('18-find-the-match.png', { fullPage: true });
+});
+
 test('D2b: a full shuffle fills one grid that fits every screen', async ({ page }) => {
   await openSetup(page);
   await page.getByRole('radio', { name: 'Whole board' }).check();

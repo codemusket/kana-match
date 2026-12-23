@@ -16,6 +16,14 @@ describe('Card (D2/D3/D4/D7)', () => {
     expect(onFlip).toHaveBeenCalledWith('ka-hiragana');
   });
 
+  it('D2d: a blocked card stays face down and cannot be pressed', () => {
+    render(<Card card={kanaCard} state="blocked" side="answers" onFlip={() => {}} />);
+    const btn = screen.getByRole('button', { name: /face-down card/i });
+    expect(btn).toBeDisabled();
+    expect(btn).not.toHaveTextContent('か');
+    expect(btn).toHaveClass('card--answers');
+  });
+
   it('face up shows the kana with its kind in the label', () => {
     render(<Card card={kanaCard} state="up" onFlip={() => {}} />);
     expect(screen.getByRole('button', { name: 'hiragana か' })).toHaveTextContent('か');

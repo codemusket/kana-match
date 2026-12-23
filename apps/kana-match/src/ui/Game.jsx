@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { buildDeck, deckRows } from '../game/deck.js';
-import { newGame, flip, settle, isWon } from '../game/engine.js';
+import { newGame, flip, settle, isBlocked, isWon } from '../game/engine.js';
 import Card from './Card.jsx';
 import HighScores from './HighScores.jsx';
 import SharedBoard from './SharedBoard.jsx';
@@ -10,7 +10,10 @@ import { formatTime } from './formatTime.js';
 const NO_SCORES = { list: [], rank: null };
 const secondsSince = (t) => Math.floor((Date.now() - t) / 1000);
 
-const start = (config, random) => newGame(buildDeck({ ...config, random }));
+const KIND_NAMES = { hiragana: 'Hiragana', katakana: 'Katakana', romaji: 'Romaji' };
+const SIDES = ['kana', 'answers'];
+
+const start = (config, random) => newGame(buildDeck({ ...config, random }), { sides: config.order !== 'all' });
 
 export default function Game({ config, random, onExit, onWin = () => NO_SCORES, sharedScores = null, mismatchDelay = 900 }) {
   const [game, setGame] = useState(() => start(config, random));
@@ -51,8 +54,18 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
     setScores(NO_SCORES);
   };
 
-  const stateOf = (id) => (game.matched.includes(id) ? 'matched' : game.faceUp.includes(id) ? 'up' : 'down');
-  const renderCard = (c) => <Card key={c.id} card={c} state={stateOf(c.id)} onFlip={onFlip} />;
+  const stateOf = (id) => {
+    if (game.matched.includes(id)) return 'matched';
+    if (game.faceUp.includes(id)) return 'up';
+    return isBlocked(game, id) ? 'blocked' : 'down';
+  };
+  const renderCard = (c, side) => <Card key={c.id} card={c} side={side} state={stateOf(c.id)} onFlip={onFlip} />;
+  const rows = deckRows(game.cards);
+  const flippedKind = game.faceUp.length === 1 ? game.cards.find((c) => c.id === game.faceUp[0]).kind : null;
+  const sideState = (kind) => {
+    if (flippedKind === null) return '';
+    return kind === flippedKind ? ' side--off' : ' side--next';
+  };
 
   return (
     <section className="game">
@@ -63,15 +76,20 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
         {!won && <button className="btn" onClick={onExit}>Change setup</button>}
       </header>
       {config.order === 'all' ? (
-        <div className="board__all" role="group" aria-label="all cards">{game.cards.map(renderCard)}</div>
+        <div className="board__all" role="group" aria-label="all cards">{game.cards.map((c) => renderCard(c))}</div>
       ) : (
         <div className="board">
-          {deckRows(game.cards).map(({ row, label, sides }) => (
+          <div className="board__row board__sides">
+            {rows[0].sides.map(({ kind }, i) => (
+              <span key={kind} data-testid="side" className={`side side--${SIDES[i]}${sideState(kind)}`}>{KIND_NAMES[kind]}</span>
+            ))}
+          </div>
+          {rows.map(({ row, label, sides }) => (
             <div key={row} className="board__row">
               <span className="board__label" data-testid="row-label" aria-hidden="true">{label}</span>
-              {sides.map(({ kind, cards }) => (
-                <div key={kind} className="board__line" role="group" aria-label={`${row} row, ${kind}`}>
-                  {cards.map(renderCard)}
+              {sides.map(({ kind, cards }, i) => (
+                <div key={kind} className={`board__line board__line--${SIDES[i]}`} role="group" aria-label={`${row} row, ${kind}`}>
+                  {cards.map((c) => renderCard(c, SIDES[i]))}
                 </div>
               ))}
             </div>

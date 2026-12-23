@@ -31,10 +31,30 @@ describe('Game (D2/D5/D6)', () => {
     expect(screen.getAllByRole('group')).toHaveLength(6);
   });
 
+  it('C5a/D2c/D2d: names both sides, and after a flip blocks its own side for free', () => {
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} />);
+    const sides = () => screen.getAllByTestId('side').map((el) => [el.textContent, el.className]);
+    expect(sides()).toEqual([['Hiragana', 'side side--kana'], ['Romaji', 'side side--answers']]);
+    fireEvent.click(screen.getByTestId('card-ya-hiragana'));
+    expect(sides().map(([, c]) => c)).toEqual(['side side--kana side--off', 'side side--answers side--next']);
+    expect(screen.getByTestId('card-yu-hiragana')).toBeDisabled();
+    expect(screen.getByTestId('card-yu-romaji')).toBeEnabled();
+    fireEvent.click(screen.getByTestId('card-yu-hiragana'));
+    expect(screen.getByText('Moves: 0')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('card-ya-romaji'));
+    expect(screen.getByText('Moves: 1')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('card-yu-romaji'));
+    expect(sides().map(([, c]) => c)).toEqual(['side side--kana side--next', 'side side--answers side--off']);
+  });
+
   it('D2b: a full shuffle is one unlabelled board', () => {
     render(<Game config={{ mode: 'hira-romaji', rows: ['a', 'ka'], order: 'all' }} random={fixedRandom} onExit={() => {}} />);
     expect(screen.queryByTestId('row-label')).not.toBeInTheDocument();
     expect(within(screen.getByRole('group', { name: 'all cards' })).getAllByRole('button')).toHaveLength(20);
+    expect(screen.queryByTestId('side')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('card-a-hiragana'));
+    fireEvent.click(screen.getByTestId('card-i-hiragana'));
+    expect(screen.getByText('Moves: 1')).toBeInTheDocument();
   });
 
   it('mismatch flips back after the delay', () => {
@@ -43,7 +63,7 @@ describe('Game (D2/D5/D6)', () => {
     const ids = screen.getAllByTestId('card').map((el) => el.dataset.cardId);
     const pairOf = (id) => id.split('-')[0];
     const a = ids[0];
-    const b = ids.find((id) => pairOf(id) !== pairOf(a));
+    const b = ids.find((id) => pairOf(id) !== pairOf(a) && id.endsWith('romaji'));
     fireEvent.click(screen.getByTestId(`card-${a}`));
     fireEvent.click(screen.getByTestId(`card-${b}`));
     expect(downCards()).toHaveLength(4);

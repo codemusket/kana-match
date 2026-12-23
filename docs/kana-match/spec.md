@@ -27,12 +27,15 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 - **C3** If they do not match, both turn face down again after a short pause; I cannot flip a third card meanwhile.
 - **C4** Flipping a matched or already face-up card does nothing.
 - **C5** Each two-card attempt counts as one move.
+- **C5a** With the `rows` shuffle, the two sides are plain to see, so a second card from the same side as the first can never match. Tapping one does nothing: it stays face down and costs no move. With the `all` shuffle the sides are part of the puzzle, so that attempt counts.
 - **C6** When every pair is matched the game is won.
 
 ### Epic D: Play screen
 - **D1** A setup screen lets me choose pair mode and rows, then Start.
 - **D2** Cards sit face down in a grid with a hanafuda-style back (deep red, gold border, a motif).
 - **D2a** With the `rows` shuffle, each line of a kana row stays on one line at every screen size and never wraps. The answers sit to the right of their kana line on a wide screen and below it on a narrow one, so one chosen row is at most two lines. The chart's label (k, s, t...; "a" for the vowels) is beside each row.
+- **D2c** With the `rows` shuffle, the kana side and the answer side look different: red backs on a red panel, green backs on a green panel, each side named above the board (for example "Hiragana" and "Romaji"). The names stay in view while I scroll.
+- **D2d** After the first flip, the side that card is from is dimmed and the other side's name lights up.
 - **D2b** With the `all` shuffle, the cards fill one plain grid with no row labels, 10 across on a wide screen and 5 on a narrow one.
 - **D3** Face-up cards show the kana large; romaji cards show Latin text in a different style so the two kinds are told apart.
 - **D4** A matched pair shows the reading under the kana and stays visible.
