@@ -4,4 +4,4 @@
 - Consider extracting src/kana into a shared packages/kana once a second app needs it.
 - Hanafuda month themes for card backs (12 motifs).
 - Dakuten/handakuten and yōon rows.
-- Snapshot baselines: decide if macOS-local baselines are wanted alongside Linux CI ones.
+- E2E Docker run does `npm ci` each time; cache it if it gets slow.

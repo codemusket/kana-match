@@ -11,11 +11,20 @@ jobs:
         with: { node-version: 22, cache: npm }
       - run: npm ci
       - run: npm test
-      - run: npx playwright install --with-deps chrome
+
+  e2e:
+    # Same pinned image as scripts/e2e-docker.sh, so screenshots match local runs.
+    # Keep the tag equal to @playwright/test in package-lock.json (guarded by tooling/pinned-playwright.test.js).
+    runs-on: ubuntu-latest
+    container:
+      image: mcr.microsoft.com/playwright:v1.66.1-noble
+      options: --ipc=host
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npx playwright test
         working-directory: apps/kana-match
-      - run: npm run e2e
-        working-directory: apps/kana-match
-        env: { CI: '1', PW_CHANNEL: chrome }
+        env: { CI: '1', HOME: /root }
       - uses: actions/upload-artifact@v4
         if: failure()
         with: { name: playwright-report, path: apps/kana-match/test-results }

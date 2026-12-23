@@ -15,11 +15,11 @@ npm install                      # from repo root, installs all apps (npm worksp
 cd apps/kana-match
 npm run dev                      # play at http://localhost:5173  (add ?seed=1 for a fixed shuffle)
 npm test                         # unit + component tests, 100% coverage enforced
-npx playwright install chromium  # once per machine
-npm run e2e                      # end-to-end + visual snapshots
+npm run e2e                      # end-to-end + visual snapshots (needs Docker running)
 ```
 
-Visual snapshots live in `apps/kana-match/e2e/__screenshots__` and are generated on Linux (CI). Regenerate with `npm run e2e:update`.
-Running e2e on macOS will differ from the Linux baselines because of font rendering; CI is the source of truth.
+E2E runs inside the pinned Playwright Docker image (`mcr.microsoft.com/playwright:v<version>-noble`, linux/amd64), the same image CI uses, so screenshots match on every machine.
+Visual snapshots live in `apps/kana-match/e2e/__screenshots__`. Regenerate with `npm run e2e:update` and commit them.
+When you upgrade `@playwright/test`, bump the image tag in `.github/workflows/ci.yml` to match; `tooling/pinned-playwright.test.js` fails until you do.
 
 Specs: [`docs/kana-match/spec.md`](docs/kana-match/spec.md). Notes for later: [`docs/TODO.md`](docs/TODO.md).

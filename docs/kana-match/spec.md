@@ -41,7 +41,7 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 
 ### Testing
 - Unit: Vitest for data, deck and engine; Testing Library for components. Full coverage target.
-- E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`.
+- E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`, made in the pinned Playwright Docker image (same image locally and in CI).
 - `?seed=N` in the URL fixes the shuffle for tests and screenshots.
 
 ## Next milestones (not in M1)

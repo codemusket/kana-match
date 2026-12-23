@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "test": "vitest run --coverage",
     "test:watch": "vitest",
-    "e2e": "playwright test",
-    "e2e:update": "playwright test --update-snapshots"
+    "e2e": "sh ../../scripts/e2e-docker.sh",
+    "e2e:update": "sh ../../scripts/e2e-docker.sh --update-snapshots"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
