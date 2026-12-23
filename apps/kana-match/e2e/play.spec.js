@@ -385,3 +385,51 @@ test('I5: the splash without scores, and with the service down', async ({ page }
   await pressPlay(page);
   await expect(page.getByRole('button', { name: /start/i })).toBeVisible();
 });
+
+test('M1-M4: the dial drops live on an avoidable miss, and the win banner explains it', async ({ page }) => {
+  await openSetup(page);
+  await page.getByRole('button', { name: /start/i }).click();
+  const dial = page.getByRole('meter', { name: 'Perfection' });
+  const down = page.getByRole('button', { name: /face-down card/i });
+  const miss = async (kana, answer) => {
+    await page.getByTestId(`card-${kana}-hiragana`).click();
+    await page.getByTestId(`card-${answer}-romaji`).click();
+    await expect(down).toHaveCount(20);
+  };
+  await miss('a', 'i');
+  await expect(dial).toHaveAttribute('aria-valuenow', '100'); // bad luck: neither card was known
+  await miss('i', 'u'); // the "i" card was already seen
+  await miss('u', 'a');
+  await expect(dial).toHaveAttribute('aria-valuenow', '83');
+  await ready(page);
+  await page.mouse.move(0, 0);
+  await expect(page).toHaveScreenshot('19-live-dial.png', { fullPage: true });
+
+  for (const r of ROWS_A_KA) {
+    await page.getByTestId(`card-${r}-hiragana`).click();
+    await page.getByTestId(`card-${r}-romaji`).click();
+  }
+  await expect(page.getByText('2 avoidable misses: a card you had seen gave them away.')).toBeVisible();
+  await expect(dial).toHaveAttribute('aria-valuenow', '83');
+});
+
+test('M6-M8: my memory over past games shows on the win banner and on setup', async ({ page }) => {
+  await page.addInitScript((games) => {
+    localStorage.setItem('kana-match:games:v1', JSON.stringify(games));
+  }, [5, 4, 5, 3, 3, 2, 3, 1, 1].map((slips) => ({ setupKey: 'hira-romaji:a:rows', slips, date: new Date(T0).toISOString() })));
+  await openSetup(page);
+  const memory = page.getByRole('region', { name: 'Your memory' });
+  await expect(memory).toHaveCount(0); // two rows are picked: a bigger board than those games
+  await winRowA(page);
+  await expect(memory).toContainText('Your memory is improving: 56% → 80%');
+  await ready(page);
+  await memory.scrollIntoViewIfNeeded();
+  await expect(page).toHaveScreenshot('20-win-memory.png');
+
+  await page.getByRole('button', { name: /change setup/i }).click();
+  await expect(memory).toBeVisible();
+  await scrollTo(page, 'bottom');
+  await expect(page).toHaveScreenshot('21-setup-memory.png', { fullPage: true });
+  await page.setViewportSize({ ...page.viewportSize(), width: 320 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

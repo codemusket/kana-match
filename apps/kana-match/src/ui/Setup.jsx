@@ -2,7 +2,9 @@ import { useState } from 'react';
 import { ROWS, SECTIONS, VOWELS } from '../kana/index.js';
 import { chartFor, rowsFor } from '../game/deck.js';
 import HighScores from './HighScores.jsx';
+import Memory from './Memory.jsx';
 import SharedBoard from './SharedBoard.jsx';
+import { progressFor } from '../memory/progress.js';
 import { setupKey } from '../scores/scores.js';
 import { maxPoints, PER_MISS, PER_PAIR, PER_SECOND } from '../scores/points.js';
 import { MODE_LABELS } from './setupLabels.js';
@@ -74,7 +76,7 @@ function ChartSection({ title, lines, rows, onPick }) {
 
 export const DEFAULT_CONFIG = { mode: 'hira-romaji', rows: ['a', 'ka'], order: 'rows' };
 
-export default function Setup({ initial = DEFAULT_CONFIG, best = [], sharedScores = null, onStart }) {
+export default function Setup({ initial = DEFAULT_CONFIG, best = [], games = [], sharedScores = null, onStart }) {
   const [mode, setMode] = useState(initial.mode);
   const [picked, setPicked] = useState(initial.rows);
   const [order, setOrder] = useState(initial.order);
@@ -107,6 +109,7 @@ export default function Setup({ initial = DEFAULT_CONFIG, best = [], sharedScore
         </button>
       </div>
       <div className="boards">
+        <Memory progress={progressFor(games, config)} />
         {sharedScores && <SharedBoard api={sharedScores} />}
         <HighScores list={best} />
       </div>

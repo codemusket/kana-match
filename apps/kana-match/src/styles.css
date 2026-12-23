@@ -66,6 +66,31 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 .hud { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 16px; font-size: 1.1rem; }
 .hud .btn { margin-left: auto; }
 
+/* The perfection dial: small beside the counters, large on the win banner. */
+.dial { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.dial svg { width: 56px; overflow: visible; }
+.dial path { fill: none; stroke-width: 10; }
+.dial__track { stroke: #d4a23c40; }
+.dial__fill { stroke: var(--gold); transition: stroke-dasharray .4s ease; }
+.dial__needle { stroke: var(--paper); stroke-width: 3; stroke-linecap: round; transform-origin: 50px 50px; transition: transform .4s ease; }
+.dial__hub { fill: var(--paper); }
+.dial--large { flex-direction: column; justify-self: center; gap: 4px; }
+.dial--large svg { width: 160px; }
+.dial--large .dial__text { font-size: 1.2rem; }
+.dial--large b { font-size: 1.6rem; }
+
+/* My perfection over past games. */
+.memory svg { display: block; width: 100%; }
+.memory p { margin: 0; font-size: 1rem; }
+.memory .memory__verdict { font-weight: 600; }
+.memory .memory__note { font-size: .85rem; opacity: .8; }
+.memory__grid { stroke: #ffffff26; }
+.memory__axis { fill: var(--paper); font-size: 12px; opacity: .8; }
+.memory__line { fill: none; stroke: var(--gold); stroke-width: 2; stroke-linejoin: round; }
+.memory__dot { fill: var(--gold); stroke: var(--lacquer); stroke-width: 2; }
+.memory__game:hover .memory__dot { fill: var(--paper); }
+.memory__hit { fill: transparent; }
+
 /* One labelled row per kana row. A line is always 5 columns, so it never wraps. Wide screens put the answers to
    the right of their kana line, narrow ones below it. */
 .board { display: grid; gap: 14px; }
@@ -171,7 +196,7 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 @keyframes roll { to { transform: translateY(-50%); } }
 
 @media (prefers-reduced-motion: reduce) {
-  .card { transition: none; }
+  .card, .dial__fill, .dial__needle { transition: none; }
   .roll { overflow-y: auto; }
   .roll__track { animation: none; }
   .roll__copy[aria-hidden] { display: none; }

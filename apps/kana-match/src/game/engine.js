@@ -3,7 +3,7 @@
 
 // With `sides`, a pair always takes one card of each kind from two visibly separate sides.
 export function newGame(cards, { sides = false } = {}) {
-  return { cards, sides, faceUp: [], matched: [], moves: 0, pending: false };
+  return { cards, sides, faceUp: [], matched: [], seen: [], moves: 0, slips: 0, pending: false };
 }
 
 const cardOf = (g, id) => g.cards.find((c) => c.id === id);
@@ -15,16 +15,24 @@ export function isBlocked(g, id) {
   return cardOf(g, g.faceUp[0]).kind === cardOf(g, id).kind;
 }
 
+// A miss the player could have avoided: a matching card had been seen, or the second card itself had.
+function isSlip(g, first, second) {
+  const matchSeen = g.seen.some((id) => !g.matched.includes(id) && isPair(cardOf(g, first), cardOf(g, id)));
+  return matchSeen || g.seen.includes(second);
+}
+
+const see = (g, id) => (g.seen.includes(id) ? g.seen : [...g.seen, id]);
+
 export function flip(g, id) {
   if (g.pending || !cardOf(g, id) || g.faceUp.includes(id) || g.matched.includes(id) || isBlocked(g, id)) return g;
-  if (g.faceUp.length === 0) return { ...g, faceUp: [id] };
+  if (g.faceUp.length === 0) return { ...g, faceUp: [id], seen: see(g, id) };
 
   const [first] = g.faceUp;
   const moves = g.moves + 1;
   if (isPair(cardOf(g, first), cardOf(g, id))) {
-    return { ...g, faceUp: [], matched: [...g.matched, first, id], moves };
+    return { ...g, faceUp: [], matched: [...g.matched, first, id], seen: see(g, id), moves };
   }
-  return { ...g, faceUp: [first, id], moves, pending: true };
+  return { ...g, faceUp: [first, id], seen: see(g, id), moves, slips: g.slips + (isSlip(g, first, id) ? 1 : 0), pending: true };
 }
 
 export function settle(g) {

@@ -1,8 +1,11 @@
 import { useEffect, useState } from 'react';
 import { buildDeck, deckRows } from '../game/deck.js';
 import { newGame, flip, settle, isBlocked, isWon } from '../game/engine.js';
+import { perfection } from '../game/perfection.js';
 import Card from './Card.jsx';
+import Dial, { slipsText } from './Dial.jsx';
 import HighScores from './HighScores.jsx';
+import Memory from './Memory.jsx';
 import SharedBoard from './SharedBoard.jsx';
 import { setupKey } from '../scores/scores.js';
 import { breakdown } from '../scores/points.js';
@@ -59,7 +62,7 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
     if (isWon(next)) {
       const total = secondsSince(began);
       setSeconds(total);
-      setScores(onWin({ moves: next.moves, seconds: total }));
+      setScores(onWin({ moves: next.moves, seconds: total, slips: next.slips }));
     }
   };
 
@@ -70,6 +73,7 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
     setScores(NO_SCORES);
   };
 
+  const perfect = perfection(game.cards.length / 2, game.slips);
   const result = { setupKey: setupKey(config), moves: game.moves, seconds };
 
   const stateOf = (id) => {
@@ -91,6 +95,7 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
         <span>Moves: {game.moves}</span>
         <span>Pairs: {game.matched.length / 2} / {game.cards.length / 2}</span>
         <span>Time: {formatTime(seconds)}</span>
+        {!won && <Dial value={perfect} />}
         {!won && <button className="btn" onClick={onExit}>Change setup</button>}
       </header>
       {config.order === 'all' ? (
@@ -119,11 +124,14 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
           <h2 id="win-title">やった！ You did it!</h2>
           <p>All pairs in {game.moves} moves.</p>
           <Points result={result} />
+          <Dial value={perfect} large />
+          <p className="win__sum">{slipsText(game.slips)}</p>
           <button className="btn btn--primary" onClick={playAgain}>Play again</button>
           <button className="btn" onClick={onExit}>Change setup</button>
           <div className="win__boards">
+            {scores.progress && <Memory progress={scores.progress} />}
             {sharedScores && <SharedBoard api={sharedScores} result={result} />}
-            <HighScores {...scores} />
+            <HighScores list={scores.list} rank={scores.rank} />
           </div>
         </div>
       )}

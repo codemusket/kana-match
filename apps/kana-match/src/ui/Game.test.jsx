@@ -112,7 +112,7 @@ describe('Game (D2/D5/D6)', () => {
     for (const id of ['ya-romaji', 'yu-hiragana', 'yu-romaji', 'yo-hiragana', 'yo-romaji']) {
       fireEvent.click(screen.getByTestId(`card-${id}`));
     }
-    expect(onWin).toHaveBeenCalledExactlyOnceWith({ moves: 3, seconds: 65 });
+    expect(onWin).toHaveBeenCalledExactlyOnceWith({ moves: 3, seconds: 65, slips: 0 });
     wait(5000);
     expect(screen.getByText('Time: 1:05')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /play again/i }));
@@ -157,7 +157,7 @@ describe('Game (D2/D5/D6)', () => {
       fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
     });
     win();
-    expect(onWin).toHaveBeenCalledExactlyOnceWith({ moves: 3, seconds: 0 });
+    expect(onWin).toHaveBeenCalledExactlyOnceWith({ moves: 3, seconds: 0, slips: 0 });
     const items = within(screen.getByRole('region', { name: /best games/i })).getAllByRole('listitem');
     expect(items).toHaveLength(2);
     expect(items[0]).toHaveTextContent('this game');
@@ -166,5 +166,29 @@ describe('Game (D2/D5/D6)', () => {
     expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
     win();
     expect(onWin).toHaveBeenCalledTimes(2);
+  });
+
+  it('M1/M4/M5: the dial moves live on a slip, not on bad luck, and the win banner explains it', () => {
+    vi.useFakeTimers();
+    const onWin = vi.fn(() => ({ list: [], rank: null }));
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} onWin={onWin} mismatchDelay={500} />);
+    const dials = () => screen.getAllByRole('meter', { name: 'Perfection' }).map((el) => el.getAttribute('aria-valuenow'));
+    const move = (first, second) => {
+      fireEvent.click(screen.getByTestId(`card-${first}-hiragana`));
+      fireEvent.click(screen.getByTestId(`card-${second}-romaji`));
+      act(() => vi.advanceTimersByTime(500));
+    };
+    expect(dials()).toEqual(['100']);
+    move('ya', 'yu');
+    expect(dials()).toEqual(['100']);
+    move('yu', 'yo'); // yu's match was already seen
+    expect(dials()).toEqual(['75']);
+    for (const r of ['ya', 'yu', 'yo']) move(r, r);
+    expect(within(screen.getByRole('dialog')).getByRole('meter')).toHaveAttribute('aria-valuenow', '75');
+    expect(screen.getByText('1 avoidable miss: a card you had seen gave it away.')).toBeInTheDocument();
+    expect(onWin).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slips: 1 }));
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    expect(dials()).toEqual(['100']);
   });
 });

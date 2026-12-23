@@ -91,4 +91,29 @@ describe('App', () => {
     await waitFor(() => expect(sharedScores.submit).toHaveBeenCalledWith('hira-romaji:a:rows', { name: 'Code', moves: 5, seconds: 0 }));
     await act(async () => {});
   });
+
+  it('M6/M7: a win is logged, shows as my memory on the banner and on setup, and survives a remount', () => {
+    const memory = () => screen.queryByRole('region', { name: 'Your memory' });
+    const { unmount } = renderPastSplash(<App seed={3} />);
+    expect(memory()).not.toBeInTheDocument();
+    winRowA();
+    expect(memory()).toHaveTextContent('up to 5 pairs, shuffled rows');
+    fireEvent.click(screen.getByRole('button', { name: /change setup/i }));
+    expect(memory()).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'Whole board' })); // no games like that yet
+    expect(memory()).not.toBeInTheDocument();
+    unmount();
+
+    renderPastSplash(<App seed={3} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
+    expect(memory()).toBeInTheDocument();
+  });
+
+  it('M6: accepts any GameLog', () => {
+    const gameLog = { load: () => [{ setupKey: 'hira-romaji:a,ka:rows', slips: 10, date: '2026-01-02T12:00:00.000Z' }], save: vi.fn() };
+    renderPastSplash(<App seed={3} gameLog={gameLog} />);
+    expect(screen.getByRole('img', { name: 'Perfection of your last game: 50%' })).toBeInTheDocument();
+    winRowA();
+    expect(gameLog.save).toHaveBeenCalledExactlyOnceWith([...gameLog.load(), { setupKey: 'hira-romaji:a:rows', slips: 0, date: expect.any(String) }]);
+  });
 });

@@ -90,4 +90,34 @@ describe('engine', () => {
     expect(isWon(g)).toBe(true);
     expect(g.moves).toBe(2);
   });
+
+  describe('M2: slips are misses that a card already seen gave away', () => {
+    const play = (g, ...ids) => ids.reduce((cur, id) => flip(settle(cur), id), g);
+
+    it('a miss between unseen cards is bad luck', () => {
+      expect(play(newGame(cards), 'a1', 'i2').slips).toBe(0);
+    });
+
+    it('missing a match I had seen is a slip', () => {
+      // i2 was seen in the first move, so i1 should have gone with it.
+      expect(play(newGame(cards), 'a1', 'i2', 'i1', 'a2').slips).toBe(1);
+    });
+
+    it('picking a second card I had seen to be wrong is a slip', () => {
+      const three = [...cards, { id: 'u1', pairId: 'u', kind: 'hiragana' }, { id: 'u2', pairId: 'u', kind: 'romaji' }];
+      expect(play(newGame(three), 'a1', 'i2', 'u1', 'i2').slips).toBe(1);
+    });
+
+    it('finding a pair is never a slip', () => {
+      expect(play(newGame(cards), 'a1', 'i2', 'i1', 'i2', 'a1', 'a2').slips).toBe(0);
+    });
+
+    it('a seen match that is already taken does not count', () => {
+      const ji = [
+        { id: 'じ', pairId: 'ji', kind: 'hiragana' }, { id: 'ぢ', pairId: 'ji', kind: 'hiragana' },
+        { id: 'ji1', pairId: 'ji', kind: 'romaji' }, { id: 'ji2', pairId: 'ji', kind: 'romaji' }, ...cards,
+      ];
+      expect(play(newGame(ji), 'じ', 'ji1', 'ぢ', 'a2').slips).toBe(0);
+    });
+  });
 });

@@ -101,6 +101,16 @@ The setup screen follows the organization of a textbook kana chart: vowels acros
 - **P5** The setup screen says how points work and what the picked setup is worth at most. The win banner shows the points and what they are made of.
 - **P6** The database works out the points itself, so ranking needs no trust in the browser's sum. A test checks that both formulas agree.
 
+### Epic M: Memory
+- **M1** A dial shows how perfectly I am remembering, from 0 to 100%. It is on screen during play, starts at 100% and moves at once when I slip. It never goes back up within a game.
+- **M2** Only avoidable misses (slips) count against it. A miss is a slip when a card I had already seen gave the answer away: either I had seen a card that matches my first one, or my second card was one I had already seen. A miss between cards I could not have known is bad luck and costs nothing.
+- **M3** Perfection is pairs / (pairs + slips), rounded down, with every pair on the board counted from the start. So 100% always means no slips, and the live dial ends on the final result.
+- **M4** The win banner shows the dial with the number of avoidable misses.
+- **M5** Perfection does not touch points, ranking or the shared board.
+- **M6** Every finished game is logged in this browser, behind a `GameLog` interface (`load()`, `save(games)`). The latest 500 are kept. If storage is blocked, full or corrupt, the game plays on as normal.
+- **M7** "Your memory" charts the perfection of my last 20 games on boards like this one, on the win banner and on the setup screen (for the picked setup). Alike means the same shuffle and a similar size (up to 5, 6 to 10, 11 to 20, 21 to 50, or over 50 pairs), because a bigger board is harder to remember. Match modes are charted together.
+- **M8** From 6 games on it says whether I am improving: the average of the latest games against the earliest ones in the chart (up to 5 each). It is as plain about a drop as about a gain. A change under 5 points counts as steady. With fewer games it says how many are still needed.
+
 ## Next milestones
 - Karuta mode: a kana sound is played (speech behind a `Speaker` interface), grab the matching card from a spread before the timer.
 - Hanafuda month themes for card backs.
