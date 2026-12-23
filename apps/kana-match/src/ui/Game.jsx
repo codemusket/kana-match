@@ -1,6 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { buildDeck, deckRows } from '../game/deck.js';
 import { newGame, flip, settle, isBlocked, isWon } from '../game/engine.js';
+import { againstPar, parOf } from '../game/par.js';
 import { perfection } from '../game/perfection.js';
 import Card from './Card.jsx';
 import Dial, { slipsText } from './Dial.jsx';
@@ -9,6 +10,7 @@ import Memory from './Memory.jsx';
 import SharedBoard from './SharedBoard.jsx';
 import { setupKey } from '../scores/scores.js';
 import { breakdown } from '../scores/points.js';
+import { formatPar } from './formatPar.js';
 import { formatPoints } from './formatPoints.js';
 import { formatTime } from './formatTime.js';
 
@@ -73,8 +75,12 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
     setScores(NO_SCORES);
   };
 
-  const perfect = perfection(game.cards.length / 2, game.slips);
   const result = { setupKey: setupKey(config), moves: game.moves, seconds };
+  const par = useMemo(() => parOf(game), [game.cards]);
+  const standing = useMemo(() => againstPar(game), [game]);
+  const verdict = standing === 0 ? `right on par (${par})` : `${formatPar(standing)} par (${par})`;
+  const live = breakdown(result, game.matched.length / 2).points;
+  const perfect = perfection(game.cards.length / 2, game.slips);
 
   const stateOf = (id) => {
     if (game.matched.includes(id)) return 'matched';
@@ -92,6 +98,12 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
   return (
     <section className="game">
       <header className="hud">
+        {!won && (
+          <div className="hud__score">
+            <b data-testid="live-points">{formatPoints(live)}</b>
+            <span data-testid="par">Par {par}: <b>{formatPar(standing)}</b></span>
+          </div>
+        )}
         <span>Moves: {game.moves}</span>
         <span>Pairs: {game.matched.length / 2} / {game.cards.length / 2}</span>
         <span>Time: {formatTime(seconds)}</span>
@@ -122,7 +134,7 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
       {won && (
         <div className="win" role="dialog" aria-labelledby="win-title">
           <h2 id="win-title">やった！ You did it!</h2>
-          <p>All pairs in {game.moves} moves.</p>
+          <p>{`All pairs in ${game.moves} moves, ${verdict}.`}</p>
           <Points result={result} />
           <Dial value={perfect} large />
           <p className="win__sum">{slipsText(game.slips)}</p>

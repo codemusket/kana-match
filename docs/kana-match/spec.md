@@ -101,6 +101,15 @@ The setup screen follows the organization of a textbook kana chart: vowels acros
 - **P5** The setup screen says how points work and what the picked setup is worth at most. The win banner shows the points and what they are made of.
 - **P6** The database works out the points itself, so ranking needs no trust in the browser's sum. A test checks that both formulas agree.
 
+- **P7** My points are on screen during play, by the same formula over the pairs found so far. They climb as I find pairs, drop with misses and time, and end on the final result.
+
+### Epic R: Par
+- **R1** Every board has a par, as in golf: the moves a player who forgets nothing needs on average, rounded. Such a player turns an unseen card, takes its match if they have seen it, and otherwise tries an unseen card. With the `rows` shuffle they know that a kana's answer is in the same row, and may start from either side.
+- **R2** Par is worked out from the board's real size and shuffle, not picked by hand. A test plays thousands of games by the real rules to check it.
+- **R3** During play I see par and where I am heading: my moves so far plus the moves the cards I have not matched should still take, against par. It starts on par. Luck and good memory take me under, slips take me over.
+- **R4** The win banner says how many moves I finished under or over par, or that I made par. The setup screen shows the par of the picked setup.
+- **R5** Par does not touch points, ranking or the shared board.
+
 ### Epic M: Memory
 - **M1** A dial shows how perfectly I am remembering, from 0 to 100%. It is on screen during play, starts at 100% and moves at once when I slip. It never goes back up within a game.
 - **M2** Only avoidable misses (slips) count against it. A miss is a slip when a card I had already seen gave the answer away: either I had seen a card that matches my first one, or my second card was one I had already seen. A miss between cards I could not have known is bad luck and costs nothing.

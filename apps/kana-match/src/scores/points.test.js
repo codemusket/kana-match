@@ -34,3 +34,14 @@ describe('points (P1-P3)', () => {
       .toEqual({ pairs: 5, max: 500, misses: 2, missCost: 20, timeCost: 20, points: 460 });
   });
 });
+
+describe('live points (P7)', () => {
+  const setupKey = 'hira-romaji:a,ka:rows';
+  it('counts the pairs found so far, less misses and time, and ends on the final points', () => {
+    const live = (found, moves, seconds) => breakdown({ setupKey, moves, seconds }, found).points;
+    expect(live(0, 0, 0)).toBe(0);
+    expect(live(0, 2, 9)).toBe(0); // never negative
+    expect(live(3, 5, 12)).toBe(268);
+    expect(live(10, 13, 45)).toBe(points(setupKey, 13, 45));
+  });
+});

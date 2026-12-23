@@ -118,11 +118,18 @@ describe('Setup (D1)', () => {
   it('P5: says how points work and what the setup is worth', async () => {
     render(<Setup onStart={() => {}} />);
     expect(screen.getByText(/100 points a pair, 200 on the whole board/i)).toBeInTheDocument();
-    expect(screen.getByText('Worth up to 1,000 points')).toBeInTheDocument();
+    expect(screen.getByText(/^Worth up to 1,000 points/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('radio', { name: 'Whole board' }));
-    expect(screen.getByText('Worth up to 2,000 points')).toBeInTheDocument();
+    expect(screen.getByText(/^Worth up to 2,000 points/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('checkbox', { name: 'a row' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'ka row' }));
     expect(screen.queryByText(/worth up to/i)).not.toBeInTheDocument();
+  });
+
+  it('R4: shows the par of the picked setup', async () => {
+    render(<Setup onStart={() => {}} />);
+    expect(screen.getByText('Worth up to 1,000 points · Par 14 moves')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Whole board' }));
+    expect(screen.getByText('Worth up to 2,000 points · Par 16 moves')).toBeInTheDocument();
   });
 });

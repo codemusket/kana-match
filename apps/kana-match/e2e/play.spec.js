@@ -83,7 +83,7 @@ test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
     await page.getByTestId(`card-${r}-romaji`).click();
   }
   await expect(page.getByRole('heading', { name: /やった/ })).toBeVisible();
-  await expect(page.getByText('All pairs in 11 moves.')).toBeVisible();
+  await expect(page.getByText('All pairs in 11 moves, 3 under par (14).')).toBeVisible();
   const covered = await page.getByTestId('side').evaluateAll((sides) => sides.map((el) => {
     const { x, y, width, height } = el.getBoundingClientRect();
     return document.elementFromPoint(x + width / 2, y + height / 2).closest('.win') !== null;
@@ -401,6 +401,7 @@ test('M1-M4: the dial drops live on an avoidable miss, and the win banner explai
   await miss('i', 'u'); // the "i" card was already seen
   await miss('u', 'a');
   await expect(dial).toHaveAttribute('aria-valuenow', '83');
+  await expect(page.getByTestId('par')).toHaveText('Par 14: 2 over');
   await ready(page);
   await page.mouse.move(0, 0);
   await expect(page).toHaveScreenshot('19-live-dial.png', { fullPage: true });

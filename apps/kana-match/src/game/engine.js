@@ -21,18 +21,19 @@ function isSlip(g, first, second) {
   return matchSeen || g.seen.includes(second);
 }
 
-const see = (g, id) => (g.seen.includes(id) ? g.seen : [...g.seen, id]);
+// Cards count as seen once their move is complete.
+const see = (g, ...ids) => [...new Set([...g.seen, ...ids])];
 
 export function flip(g, id) {
   if (g.pending || !cardOf(g, id) || g.faceUp.includes(id) || g.matched.includes(id) || isBlocked(g, id)) return g;
-  if (g.faceUp.length === 0) return { ...g, faceUp: [id], seen: see(g, id) };
+  if (g.faceUp.length === 0) return { ...g, faceUp: [id] };
 
   const [first] = g.faceUp;
   const moves = g.moves + 1;
   if (isPair(cardOf(g, first), cardOf(g, id))) {
-    return { ...g, faceUp: [], matched: [...g.matched, first, id], seen: see(g, id), moves };
+    return { ...g, faceUp: [], matched: [...g.matched, first, id], seen: see(g, first, id), moves };
   }
-  return { ...g, faceUp: [first, id], seen: see(g, id), moves, slips: g.slips + (isSlip(g, first, id) ? 1 : 0), pending: true };
+  return { ...g, faceUp: [first, id], seen: see(g, first, id), moves, slips: g.slips + (isSlip(g, first, id) ? 1 : 0), pending: true };
 }
 
 export function settle(g) {

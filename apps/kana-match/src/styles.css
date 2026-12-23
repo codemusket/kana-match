@@ -65,6 +65,8 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 
 .hud { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 16px; font-size: 1.1rem; }
 .hud .btn { margin-left: auto; }
+.hud__score { display: flex; justify-content: space-between; align-items: baseline; width: 100%; font-variant-numeric: tabular-nums; }
+.hud__score > b { font-size: 1.5rem; color: var(--gold); }
 
 /* The perfection dial: small beside the counters, large on the win banner. */
 .dial { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }

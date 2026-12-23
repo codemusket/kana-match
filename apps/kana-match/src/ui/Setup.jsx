@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { ROWS, SECTIONS, VOWELS } from '../kana/index.js';
 import { chartFor, rowsFor } from '../game/deck.js';
+import { parFor } from '../game/par.js';
 import HighScores from './HighScores.jsx';
 import Memory from './Memory.jsx';
 import SharedBoard from './SharedBoard.jsx';
@@ -101,7 +102,7 @@ export default function Setup({ initial = DEFAULT_CONFIG, best = [], games = [],
       </div>
       <div className="points">
         <p>{PER_PAIR.rows} points a pair, {PER_PAIR.all} on the whole board. A miss costs {PER_MISS}, a second costs {PER_SECOND}.</p>
-        {rows.length > 0 && <p className="points__max">Worth up to {formatPoints(maxPoints(setupKey(config)))}</p>}
+        {rows.length > 0 && <p className="points__max">{`Worth up to ${formatPoints(maxPoints(setupKey(config)))} · Par ${parFor(config)} moves`}</p>}
       </div>
       <div className="start">
         <button className="btn btn--primary" disabled={rows.length === 0} onClick={() => onStart(config)}>

@@ -18,11 +18,13 @@ const pairsIn = (setupKey) => {
   return countPairs(mode, rows);
 };
 
-export const maxPoints = (setupKey) => pairsIn(setupKey) * PER_PAIR[parseSetupKey(setupKey).order];
+const perPair = (setupKey) => PER_PAIR[parseSetupKey(setupKey).order];
 
-export function breakdown({ setupKey, moves, seconds }) {
-  const pairs = pairsIn(setupKey);
-  const max = maxPoints(setupKey);
+export const maxPoints = (setupKey) => pairsIn(setupKey) * perPair(setupKey);
+
+// During play, `pairs` is the pairs found so far.
+export function breakdown({ setupKey, moves, seconds }, pairs = pairsIn(setupKey)) {
+  const max = pairs * perPair(setupKey);
   const misses = Math.max(moves - pairs, 0);
   const missCost = misses * PER_MISS;
   const timeCost = seconds * PER_SECOND;

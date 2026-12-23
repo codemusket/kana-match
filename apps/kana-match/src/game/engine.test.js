@@ -108,6 +108,13 @@ describe('engine', () => {
       expect(play(newGame(three), 'a1', 'i2', 'u1', 'i2').slips).toBe(1);
     });
 
+    it('R3: a card counts as seen once its move is complete', () => {
+      const g = flip(newGame(cards), 'a1');
+      expect(g.seen).toEqual([]);
+      expect(flip(g, 'i2').seen).toEqual(['a1', 'i2']);
+      expect(flip(g, 'a2').seen).toEqual(['a1', 'a2']);
+    });
+
     it('finding a pair is never a slip', () => {
       expect(play(newGame(cards), 'a1', 'i2', 'i1', 'i2', 'a1', 'a2').slips).toBe(0);
     });

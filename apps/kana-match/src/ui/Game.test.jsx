@@ -191,4 +191,48 @@ describe('Game (D2/D5/D6)', () => {
     fireEvent.click(screen.getByRole('button', { name: /play again/i }));
     expect(dials()).toEqual(['100']);
   });
+
+  it('P7/R3/R4: points and par move live, and the win banner gives the result against par', () => {
+    vi.useFakeTimers();
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} mismatchDelay={500} />);
+    const move = (first, second) => {
+      fireEvent.click(screen.getByTestId(`card-${first}-hiragana`));
+      fireEvent.click(screen.getByTestId(`card-${second}-romaji`));
+      act(() => vi.advanceTimersByTime(500));
+    };
+    const shows = (points, standing) => {
+      expect(screen.getByTestId('live-points')).toHaveTextContent(points);
+      expect(screen.getByTestId('par')).toHaveTextContent(`Par 4: ${standing}`);
+    };
+    shows('0 points', 'on par');
+    move('ya', 'ya');
+    shows('100 points', 'on par'); // 1 move + 2.5 expected
+    move('yu', 'yo');
+    move('yu', 'yo');
+    move('yu', 'yo'); // knew better twice
+    shows('68 points', '2 over'); // 4 moves + 2 known pairs
+    move('yu', 'yu');
+    move('yo', 'yo');
+    expect(screen.getByText('All pairs in 6 moves, 2 over par (4).')).toBeInTheDocument();
+    expect(screen.queryByTestId('par')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    shows('0 points', 'on par');
+    move('ya', 'ya');
+    move('yu', 'yu');
+    shows('199 points', '1 under');
+    move('yo', 'yo');
+    expect(screen.getByText('All pairs in 3 moves, 1 under par (4).')).toBeInTheDocument();
+  });
+
+  it('R4: matching par exactly is said as such', () => {
+    vi.useFakeTimers();
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} mismatchDelay={500} />);
+    for (const [first, second] of [['ya', 'yu'], ['ya', 'ya'], ['yu', 'yu'], ['yo', 'yo']]) {
+      fireEvent.click(screen.getByTestId(`card-${first}-hiragana`));
+      fireEvent.click(screen.getByTestId(`card-${second}-romaji`));
+      act(() => vi.advanceTimersByTime(500));
+    }
+    expect(screen.getByText('All pairs in 4 moves, right on par (4).')).toBeInTheDocument();
+  });
 });
