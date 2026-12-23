@@ -59,4 +59,51 @@ describe('Game (D2/D5/D6)', () => {
     fireEvent.click(screen.getByRole('button', { name: /change setup/i }));
     expect(onExit).toHaveBeenCalled();
   });
+
+  it('C3: a third card is ignored while a mismatch is showing', () => {
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} />);
+    for (const id of ['ya-hiragana', 'yu-romaji', 'yo-romaji']) fireEvent.click(screen.getByTestId(`card-${id}`));
+    expect(downCards()).toHaveLength(4);
+    expect(screen.getByText(/moves: 1/i)).toBeInTheDocument();
+  });
+
+  it('F7: the timer starts at the first flip, stops on the win and resets', () => {
+    vi.useFakeTimers();
+    const onWin = vi.fn(() => ({ list: [], rank: null }));
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} onWin={onWin} />);
+    const wait = (ms) => act(() => vi.advanceTimersByTime(ms));
+    wait(5000);
+    expect(screen.getByText('Time: 0:00')).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId('card-ya-hiragana'));
+    wait(65000);
+    expect(screen.getByText('Time: 1:05')).toBeInTheDocument();
+    for (const id of ['ya-romaji', 'yu-hiragana', 'yu-romaji', 'yo-hiragana', 'yo-romaji']) {
+      fireEvent.click(screen.getByTestId(`card-${id}`));
+    }
+    expect(onWin).toHaveBeenCalledExactlyOnceWith({ moves: 3, seconds: 65 });
+    wait(5000);
+    expect(screen.getByText('Time: 1:05')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    expect(screen.getByText('Time: 0:00')).toBeInTheDocument();
+  });
+
+  it('F3: reports a win once and shows the returned list, then clears it on Play again', () => {
+    const list = [{ moves: 3, seconds: 0, date: '2026-01-02T12:00:00.000Z' }, { moves: 8, seconds: 42, date: '2026-01-01T12:00:00.000Z' }];
+    const onWin = vi.fn(() => ({ list, rank: 1 }));
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} onWin={onWin} />);
+    const win = () => ['ya', 'yu', 'yo'].forEach((r) => {
+      fireEvent.click(screen.getByTestId(`card-${r}-hiragana`));
+      fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
+    });
+    win();
+    expect(onWin).toHaveBeenCalledExactlyOnceWith({ moves: 3, seconds: 0 });
+    const items = within(screen.getByRole('region', { name: /best games/i })).getAllByRole('listitem');
+    expect(items).toHaveLength(2);
+    expect(items[0]).toHaveTextContent('this game');
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
+    win();
+    expect(onWin).toHaveBeenCalledTimes(2);
+  });
 });

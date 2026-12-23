@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ROWS, getKana } from '../kana/index.js';
+import HighScores from './HighScores.jsx';
 
 const MODE_LABELS = {
   'hira-romaji': 'Hiragana ↔ Romaji',
@@ -9,7 +10,7 @@ const MODE_LABELS = {
 
 export const DEFAULT_CONFIG = { mode: 'hira-romaji', rows: ['a', 'ka'] };
 
-export default function Setup({ initial = DEFAULT_CONFIG, onStart }) {
+export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], onStart }) {
   const [mode, setMode] = useState(initial.mode);
   const [rows, setRows] = useState(initial.rows);
 
@@ -40,6 +41,7 @@ export default function Setup({ initial = DEFAULT_CONFIG, onStart }) {
       <button className="btn btn--primary" disabled={rows.length === 0} onClick={() => onStart({ mode, rows })}>
         Start はじめ
       </button>
+      <HighScores list={scoresFor({ mode, rows })} />
     </section>
   );
 }

@@ -32,4 +32,15 @@ describe('Setup (D1)', () => {
     await userEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
     expect(screen.getByRole('button', { name: /start/i })).toBeDisabled();
   });
+
+  it('F4: shows the best games for the setup picked right now', async () => {
+    const scoresFor = ({ mode, rows }) =>
+      (mode === 'hira-romaji' && rows.join() === 'a' ? [{ moves: 6, seconds: 42, date: '2026-01-02T12:00:00.000Z' }] : []);
+    render(<Setup scoresFor={scoresFor} onStart={() => {}} />);
+    expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
+    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('6 moves');
+    await userEvent.click(screen.getByRole('radio', { name: /hiragana ↔ katakana/i }));
+    expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
+  });
 });

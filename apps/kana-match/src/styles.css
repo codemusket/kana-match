@@ -38,7 +38,7 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 .btn:disabled { opacity: .4; cursor: not-allowed; }
 .btn:focus-visible, .card:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
 
-.hud { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; font-size: 1.1rem; }
+.hud { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 16px; font-size: 1.1rem; }
 .hud .btn { margin-left: auto; }
 
 /* One block per kana row, side by side when there is room. A line is always 5 columns, so it never wraps. */
@@ -69,10 +69,20 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 
 .card--matched { cursor: default; opacity: .9; box-shadow: 0 0 0 3px var(--gold), 0 6px 14px #0005; }
 
-.win { position: fixed; inset: 0; display: grid; place-content: center; gap: 12px; text-align: center; background: #000d; padding: 16px; }
+.win { position: fixed; inset: 0; display: grid; place-content: safe center; gap: 12px; text-align: center; background: #000d; padding: 16px; overflow-y: auto; }
 .win h2 { font-family: var(--kana-font); font-size: clamp(1.6rem, 7vw, 2.4rem); margin: 0; color: var(--gold); }
 .win p { margin: 0 0 8px; font-size: 1.2rem; }
 .win .btn { min-width: 200px; justify-self: center; }
+
+.scores { max-width: 360px; width: 100%; margin: 24px 0 0; }
+.win .scores { margin: 0 auto 8px; }
+.scores h3 { margin: 0 0 8px; color: var(--gold); font-size: .85rem; font-weight: 400; letter-spacing: .15em; text-transform: uppercase; }
+.scores ol { list-style: none; counter-reset: rank; margin: 0; padding: 0; text-align: left; font-variant-numeric: tabular-nums; }
+.scores li { counter-increment: rank; display: grid; grid-template-columns: 1.5em 1fr auto 7em; gap: 0 12px; padding: 6px 10px; border-radius: 6px; }
+.scores li::before { content: counter(rank); color: var(--gold); }
+.scores time { text-align: right; opacity: .8; }
+.scores__current { background: #ffffff1a; box-shadow: inset 3px 0 0 var(--gold); }
+.scores__tag { grid-column: 2 / -1; font-size: .85rem; color: var(--gold); }
 
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 @media (max-width: 480px) {

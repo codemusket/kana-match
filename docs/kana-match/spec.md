@@ -41,6 +41,15 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 - **E1** The game is live at https://codemusket.github.io/kana-match/ and every script, style and font loads from under `/kana-match/`.
 - **E2** Each push to `main` builds and deploys the site to GitHub Pages.
 
+### Epic F: High scores
+- **F1** When I win, the game is saved to a top 5 list for that exact setup (pair mode + rows). Different setups never share a list, because their pair counts differ.
+- **F2** The list is ranked by fewest moves, then by fastest time (whole seconds). On a full tie the earlier game stays ahead. A game outside the top 5 is not saved.
+- **F3** The win banner shows the list, with each game's moves, time and date. If this game made the list, its line is marked "this game".
+- **F4** The setup screen shows the list for the mode and rows picked right now, and updates as I change them. With no games yet, nothing is shown.
+- **F5** Scores survive a reload. They live only in this browser, behind a `ScoreStore` interface (`load(key)`, `save(key, list)`), so storage can be swapped later.
+- **F6** If storage is blocked, full or corrupt, the game still plays and wins normally.
+- **F7** A timer is on screen during play. It starts at my first flip, stops when I win, and resets on Play again.
+
 ### Testing
 - Unit: Vitest for data, deck and engine; Testing Library for components. Full coverage target.
 - E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`, made in the pinned Playwright Docker image (same image locally and in CI).

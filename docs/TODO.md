@@ -5,3 +5,4 @@
 - Hanafuda month themes for card backs (12 motifs).
 - Dakuten/handakuten and yōon rows.
 - E2E Docker run does `npm ci` each time; cache it if it gets slow.
+- High scores: a clear button.

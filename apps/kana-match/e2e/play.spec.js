@@ -3,6 +3,11 @@ import { test, expect } from '@playwright/test';
 const SEED = 1;
 const ROWS_A_KA = ['a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko'];
 
+const T0 = Date.parse('2026-01-02T12:00:00Z');
+
+// The timer and score dates are on screen, so screenshots need a fixed clock.
+test.beforeEach(({ page }) => page.clock.setFixedTime(T0));
+
 async function ready(page) {
   await page.evaluate(() => document.fonts.ready);
 }
@@ -101,4 +106,43 @@ test('loads every asset from under the GitHub Pages base path', async ({ page, b
   await ready(page);
   expect(assets.length).toBeGreaterThan(0);
   for (const url of assets) expect(url.startsWith(baseURL)).toBe(true);
+});
+
+test('F1-F5: best games show on the win banner and setup, and survive a reload', async ({ page }) => {
+  await page.goto(`./?seed=${SEED}`);
+  await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
+  await page.getByRole('button', { name: /start/i }).click();
+
+  const best = page.getByRole('region', { name: /best games/i });
+  const playToWin = async ({ mistakes, seconds }) => {
+    await page.clock.setFixedTime(T0);
+    for (let i = 1; i <= mistakes; i++) {
+      await page.getByTestId('card-a-hiragana').click();
+      await page.getByTestId('card-i-romaji').click();
+      await expect(page.getByText(`Moves: ${i}`)).toBeVisible();
+      await expect(page.getByRole('button', { name: /face-down card/i })).toHaveCount(10);
+    }
+    for (const r of ['a', 'i', 'u', 'e', 'o']) {
+      await page.getByTestId(`card-${r}-hiragana`).click();
+      await page.clock.setFixedTime(T0 + seconds * 1000);
+      await page.getByTestId(`card-${r}-romaji`).click();
+    }
+  };
+
+  await playToWin({ mistakes: 0, seconds: 70 });
+  await page.getByRole('button', { name: /play again/i }).click();
+  await playToWin({ mistakes: 1, seconds: 42 });
+  await page.getByRole('button', { name: /play again/i }).click();
+  await playToWin({ mistakes: 1, seconds: 25 });
+  await expect(best.getByRole('listitem')).toContainText([/5 moves.*1:10/, /6 moves.*0:25/, /6 moves.*0:42/]);
+  await expect(best.getByRole('listitem').nth(1)).toContainText('this game');
+  await ready(page);
+  await expect(page).toHaveScreenshot('07-win-best-games.png');
+
+  await page.reload();
+  await expect(best).toHaveCount(0); // default setup (a + ka) has no games yet
+  await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
+  await expect(best.getByRole('listitem')).toHaveCount(3);
+  await ready(page);
+  await expect(page).toHaveScreenshot('08-setup-best-games.png', { fullPage: true });
 });

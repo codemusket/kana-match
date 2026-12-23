@@ -2,11 +2,20 @@ import { useEffect, useState } from 'react';
 import { buildDeck, deckLines } from '../game/deck.js';
 import { newGame, flip, settle, isWon } from '../game/engine.js';
 import Card from './Card.jsx';
+import HighScores from './HighScores.jsx';
+import { formatTime } from './formatTime.js';
+
+const NO_SCORES = { list: [], rank: null };
+const secondsSince = (t) => Math.floor((Date.now() - t) / 1000);
 
 const start = (config, random) => newGame(buildDeck({ ...config, random }));
 
-export default function Game({ config, random, onExit, mismatchDelay = 900 }) {
+export default function Game({ config, random, onExit, onWin = () => NO_SCORES, mismatchDelay = 900 }) {
   const [game, setGame] = useState(() => start(config, random));
+  const [startedAt, setStartedAt] = useState(null);
+  const [seconds, setSeconds] = useState(0);
+  const [scores, setScores] = useState(NO_SCORES);
+  const won = isWon(game);
 
   useEffect(() => {
     if (!game.pending) return undefined;
@@ -14,7 +23,32 @@ export default function Game({ config, random, onExit, mismatchDelay = 900 }) {
     return () => clearTimeout(t);
   }, [game.pending, mismatchDelay]);
 
-  const won = isWon(game);
+  useEffect(() => {
+    if (startedAt === null || won) return undefined;
+    const t = setInterval(() => setSeconds(secondsSince(startedAt)), 250);
+    return () => clearInterval(t);
+  }, [startedAt, won]);
+
+  const onFlip = (id) => {
+    const next = flip(game, id);
+    if (next === game) return;
+    setGame(next);
+    const began = startedAt ?? Date.now();
+    setStartedAt(began);
+    if (isWon(next)) {
+      const total = secondsSince(began);
+      setSeconds(total);
+      setScores(onWin({ moves: next.moves, seconds: total }));
+    }
+  };
+
+  const playAgain = () => {
+    setGame(start(config, random));
+    setStartedAt(null);
+    setSeconds(0);
+    setScores(NO_SCORES);
+  };
+
   const stateOf = (id) => (game.matched.includes(id) ? 'matched' : game.faceUp.includes(id) ? 'up' : 'down');
 
   return (
@@ -22,6 +56,7 @@ export default function Game({ config, random, onExit, mismatchDelay = 900 }) {
       <header className="hud">
         <span>Moves: {game.moves}</span>
         <span>Pairs: {game.matched.length / 2} / {game.cards.length / 2}</span>
+        <span>Time: {formatTime(seconds)}</span>
         {!won && <button className="btn" onClick={onExit}>Change setup</button>}
       </header>
       <div className="board">
@@ -30,7 +65,7 @@ export default function Game({ config, random, onExit, mismatchDelay = 900 }) {
             {deckLines(game.cards).filter((l) => l.row === row).map((l) => (
               <div key={l.kind} className="board__line" role="group" aria-label={`${row} row, ${l.kind}`}>
                 {l.cards.map((c) => (
-                  <Card key={c.id} card={c} state={stateOf(c.id)} onFlip={(id) => setGame((g) => flip(g, id))} />
+                  <Card key={c.id} card={c} state={stateOf(c.id)} onFlip={onFlip} />
                 ))}
               </div>
             ))}
@@ -41,7 +76,8 @@ export default function Game({ config, random, onExit, mismatchDelay = 900 }) {
         <div className="win" role="dialog" aria-labelledby="win-title">
           <h2 id="win-title">やった！ You did it!</h2>
           <p>All pairs in {game.moves} moves.</p>
-          <button className="btn btn--primary" onClick={() => setGame(start(config, random))}>Play again</button>
+          <HighScores {...scores} />
+          <button className="btn btn--primary" onClick={playAgain}>Play again</button>
           <button className="btn" onClick={onExit}>Change setup</button>
         </div>
       )}
