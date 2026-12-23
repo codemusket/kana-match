@@ -5,7 +5,7 @@ import HighScores from './HighScores.jsx';
 import SharedBoard from './SharedBoard.jsx';
 import { setupKey } from '../scores/scores.js';
 
-const MODE_LABELS = {
+export const MODE_LABELS = {
   'hira-romaji': 'Hiragana ↔ Romaji',
   'kata-romaji': 'Katakana ↔ Romaji',
   'hira-kata': 'Hiragana ↔ Katakana',

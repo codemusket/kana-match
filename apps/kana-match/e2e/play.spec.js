@@ -22,11 +22,19 @@ async function fakeSharedBoard(page, rows = [], { down = false } = {}) {
       rows.push({ id, created_at: new Date(T0).toISOString(), ...request.postDataJSON() });
       return route.fulfill({ status: 201, json: [{ id }], headers: { 'access-control-allow-origin': '*' } });
     }
-    const key = new URL(request.url()).searchParams.get('setup_key').replace(/^eq\./, '');
-    const json = rows.filter((r) => r.setup_key === key)
-      .sort((a, b) => a.moves - b.moves || a.seconds - b.seconds || a.id - b.id).slice(0, 10);
+    const params = new URL(request.url()).searchParams;
+    const key = params.get('setup_key')?.replace(/^eq\./, '');
+    const json = rows.filter((r) => key === undefined || r.setup_key === key)
+      .sort((a, b) => a.moves - b.moves || a.seconds - b.seconds || a.id - b.id).slice(0, Number(params.get('limit')));
     return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
   });
+}
+
+// The app opens on the splash screen (I1).
+const pressPlay = (page) => page.getByRole('button', { name: /^play/i }).click();
+async function openSetup(page) {
+  await page.goto(`./?seed=${SEED}`);
+  await pressPlay(page);
 }
 
 async function ready(page) {
@@ -38,7 +46,7 @@ const scrollTo = (page, edge) => page.evaluate(
   (e) => window.scrollTo(0, e === 'bottom' ? document.documentElement.scrollHeight : 0), edge);
 
 test('setup screen', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await expect(page.getByRole('radio', { name: /hiragana ↔ romaji/i })).toBeChecked();
   await ready(page);
   await scrollTo(page, 'bottom');
@@ -46,7 +54,7 @@ test('setup screen', async ({ page }) => {
 });
 
 test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await page.getByRole('button', { name: /start/i }).click();
 
   const down = page.getByRole('button', { name: /face-down card/i });
@@ -83,7 +91,7 @@ test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
 });
 
 test('katakana-hiragana mode', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await page.getByRole('radio', { name: /hiragana ↔ katakana/i }).check();
   await page.getByRole('button', { name: /start/i }).click();
   await page.getByTestId('card-ki-hiragana').click();
@@ -95,7 +103,7 @@ test('katakana-hiragana mode', async ({ page }) => {
 });
 
 test('D2a/H8: a single row is one line on a wide screen, two on a narrow one, and never wraps', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
   await page.getByRole('button', { name: /start/i }).click();
   await ready(page);
@@ -125,7 +133,7 @@ const spills = (page, selector) => page.locator(selector).evaluateAll((els) => e
   }).map((el) => el.textContent));
 
 test('H1/H6: the setup screen is the whole kana chart', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await page.getByRole('radio', { name: /katakana ↔ romaji/i }).check();
   await expect(page.getByRole('checkbox', { name: / row$/ })).toHaveCount(33);
   await ready(page);
@@ -137,7 +145,7 @@ test('H1/H6: the setup screen is the whole kana chart', async ({ page }) => {
 });
 
 test('H6a: one tap picks a whole section, another picks everything', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await page.getByRole('checkbox', { name: 'All Dakuten and handakuten' }).check();
   await ready(page);
   await scrollTo(page, 'bottom');
@@ -148,7 +156,7 @@ test('H6a: one tap picks a whole section, another picks everything', async ({ pa
 });
 
 test('H2-H7: the board follows the chart, with gaps and shared readings', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   for (const row of ['a', 'ka']) await page.getByRole('checkbox', { name: `${row} row`, exact: true }).uncheck();
   for (const row of ['ya', 'wa', 'za', 'da', 'kya']) await page.getByRole('checkbox', { name: `${row} row`, exact: true }).check();
   await page.getByRole('button', { name: /start/i }).click();
@@ -177,7 +185,7 @@ test('H2-H7: the board follows the chart, with gaps and shared readings', async 
 });
 
 test('keyboard play', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await page.getByRole('button', { name: /start/i }).click();
   await page.getByTestId('card-o-hiragana').focus();
   await page.keyboard.press('Enter');
@@ -191,14 +199,14 @@ test('loads every asset from under the GitHub Pages base path', async ({ page, b
   page.on('request', (req) => {
     if (['script', 'stylesheet', 'font'].includes(req.resourceType())) assets.push(req.url());
   });
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await ready(page);
   expect(assets.length).toBeGreaterThan(0);
   for (const url of assets) expect(url.startsWith(baseURL)).toBe(true);
 });
 
 test('F1-F5: best games show on the win banner and setup, and survive a reload', async ({ page }) => {
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
   await page.getByRole('button', { name: /start/i }).click();
 
@@ -229,6 +237,7 @@ test('F1-F5: best games show on the win banner and setup, and survive a reload',
   await expect(page).toHaveScreenshot('07-win-best-games.png');
 
   await page.reload();
+  await pressPlay(page);
   await expect(best).toHaveCount(0); // default setup (a + ka) has no games yet
   await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
   await expect(best.getByRole('listitem')).toHaveCount(3);
@@ -250,7 +259,7 @@ test('G1-G3: I enter my name on the shared board and see it among everyone', asy
   const names = ['Aki', 'Benjamin99', 'さくら', 'Dee', 'Eli', 'Fay', 'Gus', 'Hana', 'WWWWWWWWWW', 'Jo'];
   await fakeSharedBoard(page, names.map((name, i) => (
     { id: i + 1, setup_key: 'hira-romaji:a', name, moves: 6 + i, seconds: 31 + i * 9, created_at: new Date(T0).toISOString() })));
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await winRowA(page);
 
   await page.getByRole('textbox', { name: /your name/i }).fill('Code');
@@ -279,8 +288,68 @@ test('G1-G3: I enter my name on the shared board and see it among everyone', asy
 
 test('G5: with the service down, I can still play, win and keep my own scores', async ({ page }) => {
   await fakeSharedBoard(page, [], { down: true });
-  await page.goto(`./?seed=${SEED}`);
+  await openSetup(page);
   await winRowA(page);
   await expect(page.getByText(/can't load everyone's scores/i)).toBeVisible();
   await expect(page.getByRole('region', { name: /best games/i })).toContainText('5 moves');
+});
+
+const topRows = [
+  ['hira-romaji:a,ka', [['Aki', 11, 38], ['さくら', 12, 41], ['Benjamin99', 12, 55], ['Fourth', 20, 90]]],
+  ['kata-romaji:sa', [['Hana', 6, 21], ['Jo', 7, 25]]],
+  ['hira-kata:a,ka,sa,ta,na,ha', [['WWWWWWWWWW', 48, 230]]],
+].flatMap(([setup_key, games]) => games.map(([name, moves, seconds]) => ({ setup_key, name, moves, seconds })))
+  .map((row, i) => ({ id: i + 1, created_at: new Date(T0).toISOString(), ...row }));
+
+test('I1-I4: the splash rolls the top scores of each setup, then Play opens the setup screen', async ({ page }) => {
+  await fakeSharedBoard(page, topRows);
+  await page.goto(`./?seed=${SEED}`);
+  const top = page.getByRole('region', { name: /top scores/i });
+  await expect(top.getByRole('listitem')).toHaveCount(6); // the loop's second copy is hidden from screen readers
+  await expect(top).not.toContainText('Fourth');
+
+  const y = () => top.getByText('Aki').first().evaluate((el) => el.getBoundingClientRect().top);
+  await page.mouse.move(0, 0);
+  const before = await y();
+  await expect.poll(y).toBeLessThan(before - 5);
+  await top.hover();
+  const paused = await y();
+  await page.waitForTimeout(300);
+  expect(await y()).toBe(paused);
+
+  // After the motion checks: taking it restarts the animation from script, which overrides the CSS pause.
+  await ready(page);
+  await expect(page).toHaveScreenshot('15-splash.png');
+
+  await page.setViewportSize({ ...page.viewportSize(), width: 320 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByRole('button', { name: /^play/i })).toBeInViewport({ ratio: 1 });
+  await pressPlay(page);
+  await expect(page.getByRole('radio', { name: /hiragana ↔ romaji/i })).toBeChecked();
+});
+
+test('I2: with reduced motion the scores stand still and scroll by hand', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await fakeSharedBoard(page, topRows);
+  await page.goto(`./?seed=${SEED}`);
+  const top = page.getByRole('region', { name: /top scores/i });
+  await expect(top.getByText('Aki').filter({ visible: true })).toHaveCount(1);
+  await page.setViewportSize({ ...page.viewportSize(), height: 500 });
+  const roll = page.locator('.roll');
+  expect(await roll.evaluate((el) => el.getAnimations({ subtree: true }).length)).toBe(0);
+  await roll.evaluate((el) => el.scrollTo(0, 50));
+  expect(await roll.evaluate((el) => el.scrollTop)).toBeGreaterThan(0);
+});
+
+test('I5: the splash without scores, and with the service down', async ({ page }) => {
+  await page.goto(`./?seed=${SEED}`);
+  await expect(page.getByText(/no scores yet/i)).toBeVisible();
+  await ready(page);
+  await expect(page).toHaveScreenshot('16-splash-empty.png');
+
+  await fakeSharedBoard(page, [], { down: true });
+  await page.reload();
+  await expect(page.getByText(/can't load the top scores/i)).toBeVisible();
+  await pressPlay(page);
+  await expect(page.getByRole('button', { name: /start/i })).toBeVisible();
 });

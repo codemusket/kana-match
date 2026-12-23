@@ -2,6 +2,13 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import App, { seedFromSearch } from './App.jsx';
 
+// The app opens on the splash screen (I1).
+function renderPastSplash(ui) {
+  const view = render(ui);
+  fireEvent.click(screen.getByRole('button', { name: /^play/i }));
+  return view;
+}
+
 describe('App', () => {
   beforeEach(() => window.localStorage.clear());
 
@@ -11,8 +18,23 @@ describe('App', () => {
     expect(seedFromSearch('?seed=abc')).toBeNull();
   });
 
+  it('I1: opens on the splash with top scores; leaving a game goes back to setup', async () => {
+    const sharedScores = {
+      list: async () => [],
+      listAll: async () => [{ id: 1, setupKey: 'hira-romaji:a', name: 'Aki', moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }],
+    };
+    render(<App seed={3} sharedScores={sharedScores} />);
+    expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
+    expect(await screen.findByRole('region', { name: /top scores/i })).toHaveTextContent('Aki');
+    fireEvent.click(screen.getByRole('button', { name: /^play/i }));
+    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+    fireEvent.click(screen.getByRole('button', { name: /change setup/i }));
+    expect(screen.getByRole('checkbox', { name: /^ka row/i })).toBeInTheDocument();
+    await act(async () => {});
+  });
+
   it('goes setup -> game -> setup, keeping config', () => {
-    render(<App seed={3} />);
+    renderPastSplash(<App seed={3} />);
     fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     fireEvent.click(screen.getByRole('button', { name: /start/i }));
     expect(screen.getAllByRole('button', { name: /face-down card/i })).toHaveLength(10);
@@ -21,13 +43,13 @@ describe('App', () => {
   });
 
   it('works unseeded', () => {
-    render(<App />);
+    renderPastSplash(<App />);
     fireEvent.click(screen.getByRole('button', { name: /start/i }));
     expect(screen.getAllByRole('button', { name: /face-down card/i })).toHaveLength(20);
   });
 
   it('F1/F5: a win is saved for its setup and is still there after a remount', () => {
-    const { unmount } = render(<App seed={3} />);
+    const { unmount } = renderPastSplash(<App seed={3} />);
     fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     fireEvent.click(screen.getByRole('button', { name: /start/i }));
     for (const r of ['a', 'i', 'u', 'e', 'o']) {
@@ -39,7 +61,7 @@ describe('App', () => {
     expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('5 moves');
 
     unmount();
-    render(<App seed={3} />);
+    renderPastSplash(<App seed={3} />);
     expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('5 moves');
@@ -47,16 +69,17 @@ describe('App', () => {
 
   it('F5: accepts any ScoreStore', () => {
     const scoreStore = { load: () => [{ moves: 12, seconds: 42, date: '2026-01-02T12:00:00.000Z' }], save: () => {} };
-    render(<App scoreStore={scoreStore} />);
+    renderPastSplash(<App scoreStore={scoreStore} />);
     expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('12 moves');
   });
 
   it('G3: a shared board shows on setup and on the win banner, where I can enter my name', async () => {
     const sharedScores = {
+      listAll: async () => [],
       list: vi.fn(async (key) => (key === 'hira-romaji:a' ? [{ id: 1, name: 'Aki', moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }] : [])),
       submit: vi.fn(async () => ({ id: 2 })),
     };
-    render(<App seed={3} sharedScores={sharedScores} />);
+    renderPastSplash(<App seed={3} sharedScores={sharedScores} />);
     expect(screen.queryByText('Aki')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     expect(await screen.findByText('Aki')).toBeInTheDocument();
@@ -73,8 +96,8 @@ describe('App', () => {
   });
 
   it('G3: asks for no board while no rows are picked', async () => {
-    const sharedScores = { list: vi.fn(async () => []) };
-    render(<App sharedScores={sharedScores} />);
+    const sharedScores = { list: vi.fn(async () => []), listAll: async () => [] };
+    renderPastSplash(<App sharedScores={sharedScores} />);
     fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     fireEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
     await act(async () => {});

@@ -6,3 +6,4 @@
 - The chart's footnote kana (イェ グァ トゥ ドゥ ヴュ) are not in the game.
 - E2E Docker run does `npm ci` each time; cache it if it gets slow.
 - High scores: a clear button.
+- Splash: `listAll()` reads at most 1000 games, fewest moves first. Past that, big setups drop off it; use a database view that ranks per setup.

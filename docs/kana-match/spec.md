@@ -56,7 +56,7 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 - **G3** The win banner and the setup screen both show the board for the current setup. With no scores yet, the setup screen shows nothing extra.
 - **G4** Names are 1 to 10 characters, trimmed, no control characters. The database enforces this and sane ranges for moves and time.
 - **G5** If the service is down, paused, slow or blocked, the game and my own scores work as before; the board says it can't load, and a failed save can be retried.
-- **G6** The board sits behind a `SharedScores` interface (`list(key)`, `submit(key, { name, moves, seconds })`, both async), so the service can be swapped. With no service configured (the default, and always in `npm run dev`), nothing about it is shown.
+- **G6** The board sits behind a `SharedScores` interface (`list(key)`, `submit(key, { name, moves, seconds })`, `listAll()` (I6), all async), so the service can be swapped. With no service configured (the default, and always in `npm run dev`), nothing about it is shown.
 - **G7** A browser can only read scores and add new ones. It cannot edit or delete, or set a score's date.
 
 Accepted limits: with no sign-in, anyone can use any name, fake a score or flood the board. The owner deletes bad rows in the service's dashboard. Setup steps: [`shared-scores-setup.md`](shared-scores-setup.md).
@@ -81,6 +81,14 @@ The game follows the organization of a textbook kana chart: vowels across, conso
 - **H7** The board is the chart too: vowels on top, the consonant beside each line, and kana cards in their chart cells. The second line's cards are shuffled within their row, using the same cells.
 - **H8** On a wide screen the matching line sits to the right of its kana line, so the left half is the chart itself. On a narrow one it sits below.
 - **H9** The original ten row keys never change, so scores saved before the chart stay with their setup.
+
+### Epic I: Splash screen
+- **I1** The game opens on a splash screen: the title, a Play button and everyone's top scores. Play goes to the setup screen. Leaving a game goes back to setup, not to the splash.
+- **I2** The scores roll upwards like arcade credits, in an endless loop. They stop while the pointer is over them. If my system asks for reduced motion they stand still and I can scroll them.
+- **I3** Move counts of different setups can't be compared, so the scores are grouped by setup: the best 3 games of each, for the 10 setups with the most saved games.
+- **I4** Each group is titled with its pair mode and rows: up to 5 rows by name, more as a count, and every row as "Whole chart".
+- **I5** With no scores yet, the splash invites me to set the first one. If the service is down, paused or slow, it says the scores can't load. Play works at once in every case. With no service configured, only the title and Play are shown.
+- **I6** `SharedScores` (G6) gains `listAll()`: the best games of all setups together, at most 1000.
 
 ## Next milestones
 - Karuta mode: a kana sound is played (speech behind a `Speaker` interface), grab the matching card from a spread before the timer.

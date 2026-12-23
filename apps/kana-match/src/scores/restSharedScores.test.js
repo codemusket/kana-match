@@ -25,6 +25,17 @@ describe('restSharedScores (G6)', () => {
     expect(init.headers).toEqual({ apikey: 'sb_publishable_x' });
   });
 
+  it('I6: lists the best games of all setups together', async () => {
+    const { fetch, api } = make(reply(200, [{ id: 1, setup_key: 'hira-romaji:a', name: 'Aki', moves: 5, seconds: 42, created_at: '2026-01-02T12:00:00+00:00' }]));
+    expect(await api.listAll()).toEqual([
+      { id: 1, setupKey: 'hira-romaji:a', name: 'Aki', moves: 5, seconds: 42, date: '2026-01-02T12:00:00+00:00' }]);
+    expect(Object.fromEntries(new URL(fetch.mock.calls[0][0]).searchParams)).toEqual({
+      select: 'id,setup_key,name,moves,seconds,created_at',
+      order: 'moves,seconds,created_at',
+      limit: '1000',
+    });
+  });
+
   it('submits a score and returns its id', async () => {
     const { fetch, api } = make(reply(201, [{ id: 7 }]));
     expect(await api.submit('hira-romaji:a', { name: 'Aki', moves: 5, seconds: 42 })).toEqual({ id: 7 });
