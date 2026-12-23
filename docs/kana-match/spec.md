@@ -16,7 +16,8 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
   - `kata-romaji`: katakana card matches its romaji card
   - `hira-kata`: hiragana card matches the same sound in katakana
 - **B2** I pick which rows to play; each kana in those rows becomes one pair (two cards).
-- **B3** Decks are shuffled with an injectable random source, so a seed gives the same layout every time (tests and screenshots rely on this).
+- **B3** Shuffling uses an injectable random source, so a seed gives the same layout every time (tests and screenshots rely on this).
+- **B4** The deck is laid out by kana row. Each row gives two lines, one per card kind: the first line is in chart order (a i u e o), the second is shuffled within that row.
 
 ### Epic C: Game rules (pure engine, no UI)
 - **C1** All cards start face down.
@@ -29,6 +30,7 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 ### Epic D: Play screen
 - **D1** A setup screen lets me choose pair mode and rows, then Start.
 - **D2** Cards sit face down in a grid with a hanafuda-style back (deep red, gold border, a motif).
+- **D2a** Each line of a kana row (B4) stays on one line at every screen size and never wraps. One chosen row therefore gives a board of exactly two lines.
 - **D3** Face-up cards show the kana large; romaji cards show Latin text in a different style so the two kinds are told apart.
 - **D4** A matched pair shows the reading under the kana and stays visible.
 - **D5** Move counter and pairs-found counter are on screen.

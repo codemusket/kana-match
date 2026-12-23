@@ -61,6 +61,27 @@ test('katakana-hiragana mode', async ({ page }) => {
   await expect(page).toHaveScreenshot('05-hira-kata.png', { fullPage: true });
 });
 
+test('D2a: a single row is two lines that never wrap', async ({ page }) => {
+  await page.goto(`./?seed=${SEED}`);
+  await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
+  await page.getByRole('button', { name: /start/i }).click();
+  await ready(page);
+
+  for (const width of [320, page.viewportSize().width]) {
+    await page.setViewportSize({ ...page.viewportSize(), width });
+    const tops = await page.getByRole('button', { name: /face-down card/i })
+      .evaluateAll((cards) => cards.map((c) => Math.round(c.getBoundingClientRect().top)));
+    expect(tops).toHaveLength(10);
+    expect(new Set(tops).size).toBe(2);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  }
+
+  await page.getByTestId('card-a-hiragana').click();
+  await page.getByTestId('card-a-romaji').click();
+  await page.getByTestId('card-i-hiragana').click();
+  await expect(page).toHaveScreenshot('06-single-row.png', { fullPage: true });
+});
+
 test('keyboard play', async ({ page }) => {
   await page.goto(`./?seed=${SEED}`);
   await page.getByRole('button', { name: /start/i }).click();

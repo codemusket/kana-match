@@ -41,7 +41,10 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 .hud { display: flex; gap: 16px; align-items: center; margin-bottom: 16px; font-size: 1.1rem; }
 .hud .btn { margin-left: auto; }
 
-.board { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(92px, 20vw), 1fr)); gap: 12px; }
+/* One block per kana row, side by side when there is room. A line is always 5 columns, so it never wraps. */
+.board { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 28px 24px; }
+.board__row { display: grid; gap: 12px; align-content: start; width: 100%; max-width: 640px; margin-inline: auto; }
+.board__line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 12px; }
 
 /* Hanafuda proportions are roughly 2:3 */
 .card { aspect-ratio: 2 / 3; border-radius: 8px; border: 0; padding: 0; cursor: pointer; position: relative;
@@ -73,7 +76,8 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 
 @media (prefers-reduced-motion: reduce) { .card { transition: none; } }
 @media (max-width: 480px) {
-  .board { gap: 8px; }
+  .board { gap: 20px; }
+  .board__row, .board__line { gap: 8px; }
   .card__glyph { font-size: 2.2rem; }
   .card--romaji .card__glyph { font-size: 1.5rem; }
 }

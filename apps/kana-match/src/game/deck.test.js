@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDeck, PAIR_MODES } from './deck.js';
+import { buildDeck, deckLines, PAIR_MODES } from './deck.js';
 import { seededRandom } from './random.js';
 
 describe('seededRandom', () => {
@@ -45,6 +45,22 @@ describe('buildDeck', () => {
     const d3 = buildDeck({ ...opts, random: seededRandom(6) }).map((c) => c.id);
     expect(d1).toEqual(d2);
     expect(d1).not.toEqual(d3);
+  });
+
+  it.each([
+    ['hira-romaji', 'hiragana', 'romaji'],
+    ['kata-romaji', 'katakana', 'romaji'],
+    ['hira-kata', 'hiragana', 'katakana'],
+  ])('B4: %s gives a chart-order line then a shuffled line per row', (mode, top, bottom) => {
+    const lines = deckLines(buildDeck({ mode, rows: ['a', 'ka'], random: seededRandom(1) }));
+    expect(lines.map((l) => [l.row, l.kind])).toEqual([['a', top], ['a', bottom], ['ka', top], ['ka', bottom]]);
+    const sounds = lines.map((l) => l.cards.map((c) => c.romaji));
+    const a = ['a', 'i', 'u', 'e', 'o'], ka = ['ka', 'ki', 'ku', 'ke', 'ko'];
+    expect(sounds[0]).toEqual(a);
+    expect(sounds[2]).toEqual(ka);
+    expect(sounds[1]).not.toEqual(a);
+    expect([...sounds[1]].sort()).toEqual([...a].sort());
+    expect([...sounds[3]].sort()).toEqual([...ka].sort());
   });
 
   it('rejects unknown mode', () => {

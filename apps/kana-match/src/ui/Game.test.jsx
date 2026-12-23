@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, act, fireEvent } from '@testing-library/react';
+import { render, screen, within, act, fireEvent } from '@testing-library/react';
 import Game from './Game.jsx';
 
 const cfg = { mode: 'hira-romaji', rows: ['ya'] }; // 3 pairs: ya yu yo
@@ -16,6 +16,13 @@ describe('Game (D2/D5/D6)', () => {
     expect(downCards()).toHaveLength(6);
     expect(screen.getByText(/moves: 0/i)).toBeInTheDocument();
     expect(screen.getByText(/pairs: 0 \/ 3/i)).toBeInTheDocument();
+  });
+
+  it('D2a: one kana row renders as two labelled lines', () => {
+    render(<Game config={{ mode: 'hira-romaji', rows: ['a'] }} random={fixedRandom} onExit={() => {}} />);
+    const lines = screen.getAllByRole('group');
+    expect(lines.map((l) => l.getAttribute('aria-label'))).toEqual(['a row, hiragana', 'a row, romaji']);
+    lines.forEach((l) => expect(within(l).getAllByRole('button')).toHaveLength(5));
   });
 
   it('mismatch flips back after the delay', () => {

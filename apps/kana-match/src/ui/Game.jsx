@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { buildDeck } from '../game/deck.js';
+import { buildDeck, deckLines } from '../game/deck.js';
 import { newGame, flip, settle, isWon } from '../game/engine.js';
 import Card from './Card.jsx';
 
@@ -25,8 +25,16 @@ export default function Game({ config, random, onExit, mismatchDelay = 900 }) {
         {!won && <button className="btn" onClick={onExit}>Change setup</button>}
       </header>
       <div className="board">
-        {game.cards.map((c) => (
-          <Card key={c.id} card={c} state={stateOf(c.id)} onFlip={(id) => setGame((g) => flip(g, id))} />
+        {config.rows.map((row) => (
+          <div key={row} className="board__row">
+            {deckLines(game.cards).filter((l) => l.row === row).map((l) => (
+              <div key={l.kind} className="board__line" role="group" aria-label={`${row} row, ${l.kind}`}>
+                {l.cards.map((c) => (
+                  <Card key={c.id} card={c} state={stateOf(c.id)} onFlip={(id) => setGame((g) => flip(g, id))} />
+                ))}
+              </div>
+            ))}
+          </div>
         ))}
       </div>
       {won && (
