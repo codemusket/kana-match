@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDeck, deckLines, PAIR_MODES } from './deck.js';
+import { buildDeck, deckLines, rowsFor, PAIR_MODES } from './deck.js';
 import { seededRandom } from './random.js';
 
 describe('seededRandom', () => {
@@ -52,7 +52,8 @@ describe('buildDeck', () => {
     ['kata-romaji', 'katakana', 'romaji'],
     ['hira-kata', 'hiragana', 'katakana'],
   ])('B4: %s gives a chart-order line then a shuffled line per row', (mode, top, bottom) => {
-    const lines = deckLines(buildDeck({ mode, rows: ['a', 'ka'], random: seededRandom(1) }));
+    const lines = deckLines(buildDeck({ mode, rows: ['a', 'ka'], random: seededRandom(1) }))
+      .flatMap((l) => l.sides.map((s) => ({ row: l.row, ...s })));
     expect(lines.map((l) => [l.row, l.kind])).toEqual([['a', top], ['a', bottom], ['ka', top], ['ka', bottom]]);
     const sounds = lines.map((l) => l.cards.map((c) => c.romaji));
     const a = ['a', 'i', 'u', 'e', 'o'], ka = ['ka', 'ki', 'ku', 'ke', 'ko'];
@@ -61,6 +62,35 @@ describe('buildDeck', () => {
     expect(sounds[1]).not.toEqual(a);
     expect([...sounds[1]].sort()).toEqual([...a].sort());
     expect([...sounds[3]].sort()).toEqual([...ka].sort());
+  });
+
+  it('H7: shuffled cards use the same chart cells as their row, gaps included', () => {
+    const [ya] = deckLines(buildDeck({ mode: 'hira-romaji', rows: ['ya'], random: seededRandom(1) }));
+    expect(ya.label).toBe('y');
+    ya.sides.forEach((s) => expect(s.cards.map((c) => c.col)).toEqual([0, 2, 4]));
+  });
+
+  it('H2: the wa row is two chart lines that share one shuffle', () => {
+    const deck = (seed) => deckLines(buildDeck({ mode: 'hira-romaji', rows: ['wa'], random: seededRandom(seed) }));
+    const [w, n] = deck(1);
+    expect(w.sides[0].cards.map((c) => c.face)).toEqual(['わ', 'を']);
+    expect(n.sides.map((s) => s.cards.length)).toEqual([1, 1]);
+    const underN = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => deck(seed)[1].sides[1].cards[0].face);
+    expect(new Set(underN).size).toBeGreaterThan(1);
+  });
+
+  it('H4: same readings share a pair in romaji modes, not between hiragana and katakana', () => {
+    const pairs = (mode) => new Set(buildDeck({ mode, rows: ['za', 'da'], random: seededRandom(1) }).map((c) => c.pairId)).size;
+    expect(pairs('hira-romaji')).toBe(8);
+    expect(pairs('kata-romaji')).toBe(8);
+    expect(pairs('hira-kata')).toBe(10);
+  });
+
+  it('H5: rowsFor keeps the rows a mode can play, in chart order', () => {
+    expect(rowsFor('hira-romaji', ['fa', 'ka', 'sha', 'a'])).toEqual(['a', 'ka', 'sha']);
+    expect(rowsFor('kata-romaji', ['fa', 'ka'])).toEqual(['ka', 'fa']);
+    expect(buildDeck({ mode: 'hira-kata', rows: ['sha'] })).toHaveLength(6);
+    expect(buildDeck({ mode: 'kata-romaji', rows: ['sha'] })).toHaveLength(8);
   });
 
   it('rejects unknown mode', () => {

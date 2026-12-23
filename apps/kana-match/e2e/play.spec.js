@@ -33,10 +33,15 @@ async function ready(page) {
   await page.evaluate(() => document.fonts.ready);
 }
 
+// Full-page shots keep sticky parts where the scroll left them, so put each at its resting place first.
+const scrollTo = (page, edge) => page.evaluate(
+  (e) => window.scrollTo(0, e === 'bottom' ? document.documentElement.scrollHeight : 0), edge);
+
 test('setup screen', async ({ page }) => {
   await page.goto(`./?seed=${SEED}`);
   await expect(page.getByRole('radio', { name: /hiragana ↔ romaji/i })).toBeChecked();
   await ready(page);
+  await scrollTo(page, 'bottom');
   await expect(page).toHaveScreenshot('01-setup.png', { fullPage: true });
 });
 
@@ -47,6 +52,7 @@ test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
   const down = page.getByRole('button', { name: /face-down card/i });
   await expect(down).toHaveCount(20);
   await ready(page);
+  await scrollTo(page, 'top');
   await expect(page).toHaveScreenshot('02-board.png', { fullPage: true });
 
   // Mismatch: both flip back
@@ -60,6 +66,7 @@ test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
   await page.getByTestId('card-a-romaji').click();
   await page.getByTestId('card-ka-hiragana').click();
   await expect(page.getByText('Pairs: 1 / 10')).toBeVisible();
+  await scrollTo(page, 'top');
   await expect(page).toHaveScreenshot('03-mid-game.png', { fullPage: true });
   await page.getByTestId('card-ka-romaji').click();
 
@@ -87,7 +94,7 @@ test('katakana-hiragana mode', async ({ page }) => {
   await expect(page).toHaveScreenshot('05-hira-kata.png', { fullPage: true });
 });
 
-test('D2a: a single row is two lines that never wrap', async ({ page }) => {
+test('D2a/H8: a single row is one line on a wide screen, two on a narrow one, and never wraps', async ({ page }) => {
   await page.goto(`./?seed=${SEED}`);
   await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
   await page.getByRole('button', { name: /start/i }).click();
@@ -95,10 +102,11 @@ test('D2a: a single row is two lines that never wrap', async ({ page }) => {
 
   for (const width of [320, page.viewportSize().width]) {
     await page.setViewportSize({ ...page.viewportSize(), width });
+    await page.mouse.move(0, 0); // a hovered card lifts a little
     const tops = await page.getByRole('button', { name: /face-down card/i })
       .evaluateAll((cards) => cards.map((c) => Math.round(c.getBoundingClientRect().top)));
     expect(tops).toHaveLength(10);
-    expect(new Set(tops).size).toBe(2);
+    expect(new Set(tops).size).toBe(width > 720 ? 1 : 2);
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   }
 
@@ -106,6 +114,55 @@ test('D2a: a single row is two lines that never wrap', async ({ page }) => {
   await page.getByTestId('card-a-romaji').click();
   await page.getByTestId('card-i-hiragana').click();
   await expect(page).toHaveScreenshot('06-single-row.png', { fullPage: true });
+});
+
+// Text that is cut off or spills out of its own cell or card.
+const spills = (page, selector) => page.locator(selector).evaluateAll((els) => els
+  .filter((el) => {
+    const box = el.parentElement.closest('.card, .chart__cell').getBoundingClientRect();
+    const own = el.getBoundingClientRect();
+    return own.left < box.left - 1 || own.right > box.right + 1;
+  }).map((el) => el.textContent));
+
+test('H1/H6: the setup screen is the whole kana chart', async ({ page }) => {
+  await page.goto(`./?seed=${SEED}`);
+  await page.getByRole('radio', { name: /katakana ↔ romaji/i }).check();
+  await expect(page.getByRole('checkbox')).toHaveCount(33);
+  await ready(page);
+  await scrollTo(page, 'bottom');
+  await expect(page).toHaveScreenshot('12-setup-katakana-chart.png', { fullPage: true });
+  await page.setViewportSize({ ...page.viewportSize(), width: 320 });
+  expect(await spills(page, '.chart__kana, .chart__match')).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('H2-H7: the board follows the chart, with gaps and shared readings', async ({ page }) => {
+  await page.goto(`./?seed=${SEED}`);
+  for (const row of ['a', 'ka']) await page.getByRole('checkbox', { name: `${row} row`, exact: true }).uncheck();
+  for (const row of ['ya', 'wa', 'za', 'da', 'kya']) await page.getByRole('checkbox', { name: `${row} row`, exact: true }).check();
+  await page.getByRole('button', { name: /start/i }).click();
+
+  const left = (id) => page.getByTestId(`card-${id}-hiragana`).evaluate((el) => Math.round(el.getBoundingClientRect().left));
+  expect(await left('yu')).toBe(await left('zu'));
+  expect(await left('yo')).toBe(await left('wo'));
+  expect(await left('n')).toBe(await left('wa'));
+
+  // じ takes the "ji" card of ぢ, which leaves the other "ji" for ぢ.
+  await page.getByTestId('card-ji-hiragana').click();
+  await page.getByTestId('card-di-romaji').click();
+  await page.getByTestId('card-di-hiragana').click();
+  await page.getByTestId('card-ji-romaji').click();
+  await expect(page.getByText('Pairs: 2 / 19')).toBeVisible();
+  for (const id of ['ya', 'yu', 'wo', 'n', 'kya', 'kyu']) {
+    await page.getByTestId(`card-${id}-hiragana`).click();
+    await page.getByTestId(`card-${id}-romaji`).click();
+  }
+  await page.getByTestId('card-kyo-hiragana').click();
+  await ready(page);
+  await scrollTo(page, 'top');
+  await expect(page).toHaveScreenshot('13-board-chart.png', { fullPage: true });
+  await page.setViewportSize({ ...page.viewportSize(), width: 320 });
+  expect(await spills(page, '.card__glyph')).toEqual([]);
 });
 
 test('keyboard play', async ({ page }) => {
@@ -165,6 +222,7 @@ test('F1-F5: best games show on the win banner and setup, and survive a reload',
   await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
   await expect(best.getByRole('listitem')).toHaveCount(3);
   await ready(page);
+  await scrollTo(page, 'bottom');
   await expect(page).toHaveScreenshot('08-setup-best-games.png', { fullPage: true });
 });
 
@@ -204,6 +262,7 @@ test('G1-G3: I enter my name on the shared board and see it among everyone', asy
 
   await page.getByRole('button', { name: /change setup/i }).click();
   await expect(board.getByRole('listitem').first()).toContainText('Code');
+  await scrollTo(page, 'bottom');
   await expect(page).toHaveScreenshot('11-setup-shared-board.png', { fullPage: true });
 });
 

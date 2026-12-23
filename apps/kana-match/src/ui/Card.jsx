@@ -11,12 +11,13 @@ export default function Card({ card, state, onFlip }) {
       className={`card card--${state} card--${card.kind}`}
       aria-label={label}
       disabled={state === 'matched'}
+      style={{ gridColumn: card.col + 1 }}
       onClick={() => onFlip(card.id)}
     >
       <span data-testid="card" data-card-id={card.id} hidden />
       {showing ? (
         <span className="card__face">
-          <span className="card__glyph" lang={card.kind === 'romaji' ? 'en' : 'ja'}>{card.face}</span>
+          <span className={`card__glyph${card.kind !== 'romaji' && card.face.length > 1 ? ' card__glyph--combo' : ''}`} lang={card.kind === 'romaji' ? 'en' : 'ja'}>{card.face}</span>
           {state === 'matched' && card.kind !== 'romaji' && <span className="card__reading">{card.romaji}</span>}
         </span>
       ) : (

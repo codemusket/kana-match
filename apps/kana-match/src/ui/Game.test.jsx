@@ -25,6 +25,14 @@ describe('Game (D2/D5/D6)', () => {
     lines.forEach((l) => expect(within(l).getAllByRole('button')).toHaveLength(5));
   });
 
+  it('H7: the board is labelled like the chart', () => {
+    render(<Game config={{ mode: 'hira-romaji', rows: ['ka', 'wa'] }} random={fixedRandom} onExit={() => {}} />);
+    expect(screen.getByTestId('vowels')).toHaveTextContent('aiueo');
+    expect(screen.getAllByTestId('consonant').map((el) => el.textContent)).toEqual(['k', 'w', '']);
+    expect(screen.getAllByRole('group').map((l) => l.getAttribute('aria-label'))).toEqual([
+      'ka row, hiragana', 'ka row, romaji', 'wa row, hiragana', 'wa row, romaji', 'wa row, hiragana', 'wa row, romaji']);
+  });
+
   it('mismatch flips back after the delay', () => {
     vi.useFakeTimers();
     render(<Game config={cfg} random={fixedRandom} onExit={() => {}} mismatchDelay={500} />);

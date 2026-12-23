@@ -26,6 +26,11 @@ describe('Card (D2/D3/D4/D7)', () => {
     expect(screen.getByRole('button', { name: 'romaji ka' })).toHaveClass('card--romaji');
   });
 
+  it('H1: a two-character kana is sized to fit its card', () => {
+    render(<Card card={{ ...kanaCard, face: 'きゃ' }} state="up" onFlip={() => {}} />);
+    expect(screen.getByText('きゃ')).toHaveClass('card__glyph--combo');
+  });
+
   it('matched card shows the reading and is disabled', () => {
     render(<Card card={kanaCard} state="matched" onFlip={() => {}} />);
     const btn = screen.getByRole('button', { name: /matched hiragana か \(ka\)/i });

@@ -2,8 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { newGame, flip, settle, isWon } from './engine.js';
 
 const cards = [
-  { id: 'a1', pairId: 'a' }, { id: 'a2', pairId: 'a' },
-  { id: 'i1', pairId: 'i' }, { id: 'i2', pairId: 'i' },
+  { id: 'a1', pairId: 'a', kind: 'hiragana' }, { id: 'a2', pairId: 'a', kind: 'romaji' },
+  { id: 'i1', pairId: 'i', kind: 'hiragana' }, { id: 'i2', pairId: 'i', kind: 'romaji' },
 ];
 
 describe('engine', () => {
@@ -49,6 +49,18 @@ describe('engine', () => {
     g = flip(g, 'a2');
     expect(flip(g, 'a1')).toBe(g);
     expect(flip(g, 'zz')).toBe(g);
+  });
+
+  it('H4: cards with the same reading are interchangeable, but two of a kind never match', () => {
+    const ji = [
+      { id: 'じ', pairId: 'ji', kind: 'hiragana' }, { id: 'ぢ', pairId: 'ji', kind: 'hiragana' },
+      { id: 'ji1', pairId: 'ji', kind: 'romaji' }, { id: 'ji2', pairId: 'ji', kind: 'romaji' },
+    ];
+    expect(flip(flip(newGame(ji), 'じ'), 'ぢ')).toMatchObject({ matched: [], pending: true });
+    expect(flip(flip(newGame(ji), 'ji1'), 'ji2')).toMatchObject({ matched: [], pending: true });
+    let g = newGame(ji);
+    for (const id of ['じ', 'ji2', 'ji1', 'ぢ']) g = flip(g, id);
+    expect(isWon(g)).toBe(true);
   });
 
   it('C6: won when every card is matched', () => {

@@ -6,9 +6,9 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 ## Milestone 1: First playable ("find the fun")
 
 ### Epic A: Kana data
-- **A1** As a learner, the game knows all 46 basic hiragana and katakana with their romaji (Hepburn: shi, chi, tsu, fu, n).
+- **A1** As a learner, the game knows all 46 basic hiragana and katakana with their romaji (Hepburn: shi, chi, tsu, fu, n). Further kana: Epic H.
 - **A2** Kana are grouped by row (a, ka, sa, ta, na, ha, ma, ya, ra, wa+n) so I can practise a few rows at a time.
-- **A3** Kana data sits behind a provider interface (`getKana({ rows })`) so the source can change later.
+- **A3** Kana data sits behind a provider interface (`getKana({ rows, kinds })`) so the source can change later.
 
 ### Epic B: Deck building
 - **B1** I pick a pair mode:
@@ -21,7 +21,7 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 
 ### Epic C: Game rules (pure engine, no UI)
 - **C1** All cards start face down.
-- **C2** I flip one card, then a second. If they share a pair, both stay face up as matched.
+- **C2** I flip one card, then a second. If they match (H4), both stay face up as matched.
 - **C3** If they do not match, both turn face down again after a short pause; I cannot flip a third card meanwhile.
 - **C4** Flipping a matched or already face-up card does nothing.
 - **C5** Each two-card attempt counts as one move.
@@ -30,7 +30,7 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 ### Epic D: Play screen
 - **D1** A setup screen lets me choose pair mode and rows, then Start.
 - **D2** Cards sit face down in a grid with a hanafuda-style back (deep red, gold border, a motif).
-- **D2a** Each line of a kana row (B4) stays on one line at every screen size and never wraps. One chosen row therefore gives a board of exactly two lines.
+- **D2a** Each line of a kana row (B4) stays on one line at every screen size and never wraps. One chosen row is therefore at most two lines (one on a wide screen, see H8).
 - **D3** Face-up cards show the kana large; romaji cards show Latin text in a different style so the two kinds are told apart.
 - **D4** A matched pair shows the reading under the kana and stays visible.
 - **D5** Move counter and pairs-found counter are on screen.
@@ -66,8 +66,22 @@ Accepted limits: with no sign-in, anyone can use any name, fake a score or flood
 - E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`, made in the pinned Playwright Docker image (same image locally and in CI).
 - `?seed=N` in the URL fixes the shuffle for tests and screenshots.
 
-## Next milestones (not in M1)
+## Milestone 2: Learn the chart
+
+The game follows the organization of a textbook kana chart: vowels across, consonants down, gaps where no kana exists.
+
+### Epic H: The chart
+- **H1** Kana come in the chart's four sections: Basic, Dakuten and handakuten (が to ぱ), Combinations (きゃ to ぴゃ), and Extra katakana (ウィ to ヴォ).
+- **H2** Each kana has a chart position: a line (labelled k, s, t...) and a vowel column (a i u e o). Gaps stay empty (や _ ゆ _ よ). ん has its own line but is practised with the wa row, because one pair alone is no game.
+- **H3** Readings are the chart's: じ and ぢ are both "ji", ず and づ are both "zu", お and を are both "o".
+- **H4** Cards that show the same reading are interchangeable: either "ji" card matches either じ or ぢ. Two kana cards never match each other in the romaji modes. In `hira-kata`, ぢ matches only ヂ.
+- **H5** Kana that exist only in katakana (シェ, チェ, ジェ and the Extra section) appear only in `kata-romaji`. Rows picked there are ignored, not lost, when I switch to a mode without them.
+- **H6** The setup screen is the chart. Each chart row is a checkbox showing every kana with its match under it (its romaji, or its katakana in `hira-kata`).
+- **H7** The board is the chart too: vowels on top, the consonant beside each line, and kana cards in their chart cells. The second line's cards are shuffled within their row, using the same cells.
+- **H8** On a wide screen the matching line sits to the right of its kana line, so the left half is the chart itself. On a narrow one it sits below.
+- **H9** The original ten row keys never change, so scores saved before the chart stay with their setup.
+
+## Next milestones
 - Karuta mode: a kana sound is played (speech behind a `Speaker` interface), grab the matching card from a spread before the timer.
-- Dakuten / handakuten / combo kana rows.
 - Hanafuda month themes for card backs.
 - Progress tracking per kana.

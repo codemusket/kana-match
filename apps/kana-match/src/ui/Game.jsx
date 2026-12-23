@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { VOWELS } from '../kana/index.js';
 import { buildDeck, deckLines } from '../game/deck.js';
 import { newGame, flip, settle, isWon } from '../game/engine.js';
 import Card from './Card.jsx';
@@ -62,11 +63,15 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
         {!won && <button className="btn" onClick={onExit}>Change setup</button>}
       </header>
       <div className="board">
-        {config.rows.map((row) => (
-          <div key={row} className="board__row">
-            {deckLines(game.cards).filter((l) => l.row === row).map((l) => (
-              <div key={l.kind} className="board__line" role="group" aria-label={`${row} row, ${l.kind}`}>
-                {l.cards.map((c) => (
+        <div className="board__row board__head" aria-hidden="true">
+          <div className="board__line" data-testid="vowels">{VOWELS.map((v) => <span key={v}>{v}</span>)}</div>
+        </div>
+        {deckLines(game.cards).map(({ row, label, sides }) => (
+          <div key={`${row}/${label}`} className="board__row">
+            <span className="board__consonant" data-testid="consonant" aria-hidden="true">{label}</span>
+            {sides.map(({ kind, cards }) => (
+              <div key={kind} className="board__line" role="group" aria-label={`${row} row, ${kind}`}>
+                {cards.map((c) => (
                   <Card key={c.id} card={c} state={stateOf(c.id)} onFlip={onFlip} />
                 ))}
               </div>
