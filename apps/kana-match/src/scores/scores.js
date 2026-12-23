@@ -7,11 +7,11 @@ export const setupKey = ({ mode, rows }) => `${mode}:${rows.join(',')}`;
 const beats = (a, b) => a.moves < b.moves || (a.moves === b.moves && a.seconds < b.seconds);
 
 // Returns the new list and the score's 1-based rank, or rank null when it misses the list.
-export function addScore(list, score) {
+export function addScore(list, score, max = MAX_SCORES) {
   const worse = list.findIndex((s) => beats(score, s));
   const at = worse === -1 ? list.length : worse;
-  if (at >= MAX_SCORES) return { list, rank: null };
-  return { list: list.toSpliced(at, 0, score).slice(0, MAX_SCORES), rank: at + 1 };
+  if (at >= max) return { list, rank: null };
+  return { list: list.toSpliced(at, 0, score).slice(0, max), rank: at + 1 };
 }
 
 export function recordScore(store, config, score) {

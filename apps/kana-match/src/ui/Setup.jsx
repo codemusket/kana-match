@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { ROWS, getKana } from '../kana/index.js';
 import HighScores from './HighScores.jsx';
+import SharedBoard from './SharedBoard.jsx';
+import { setupKey } from '../scores/scores.js';
 
 const MODE_LABELS = {
   'hira-romaji': 'Hiragana ↔ Romaji',
@@ -10,7 +12,7 @@ const MODE_LABELS = {
 
 export const DEFAULT_CONFIG = { mode: 'hira-romaji', rows: ['a', 'ka'] };
 
-export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], onStart }) {
+export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], sharedScores = null, onStart }) {
   const [mode, setMode] = useState(initial.mode);
   const [rows, setRows] = useState(initial.rows);
 
@@ -41,7 +43,10 @@ export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], 
       <button className="btn btn--primary" disabled={rows.length === 0} onClick={() => onStart({ mode, rows })}>
         Start はじめ
       </button>
-      <HighScores list={scoresFor({ mode, rows })} />
+      <div className="boards">
+        {sharedScores && rows.length > 0 && <SharedBoard api={sharedScores} setupKey={setupKey({ mode, rows })} />}
+        <HighScores list={scoresFor({ mode, rows })} />
+      </div>
     </section>
   );
 }

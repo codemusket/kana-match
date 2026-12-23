@@ -1,5 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import App, { seedFromSearch } from './App.jsx';
 
 describe('App', () => {
@@ -49,5 +49,35 @@ describe('App', () => {
     const scoreStore = { load: () => [{ moves: 12, seconds: 42, date: '2026-01-02T12:00:00.000Z' }], save: () => {} };
     render(<App scoreStore={scoreStore} />);
     expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('12 moves');
+  });
+
+  it('G3: a shared board shows on setup and on the win banner, where I can enter my name', async () => {
+    const sharedScores = {
+      list: vi.fn(async (key) => (key === 'hira-romaji:a' ? [{ id: 1, name: 'Aki', moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }] : [])),
+      submit: vi.fn(async () => ({ id: 2 })),
+    };
+    render(<App seed={3} sharedScores={sharedScores} />);
+    expect(screen.queryByText('Aki')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
+    expect(await screen.findByText('Aki')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /start/i }));
+    expect(screen.queryByText('Aki')).not.toBeInTheDocument();
+    for (const r of ['a', 'i', 'u', 'e', 'o']) {
+      fireEvent.click(screen.getByTestId(`card-${r}-hiragana`));
+      fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
+    }
+    fireEvent.change(await screen.findByRole('textbox', { name: /your name/i }), { target: { value: 'Code' } });
+    fireEvent.click(screen.getByRole('button', { name: /save/i }));
+    await waitFor(() => expect(sharedScores.submit).toHaveBeenCalledWith('hira-romaji:a', { name: 'Code', moves: 5, seconds: 0 }));
+    await act(async () => {});
+  });
+
+  it('G3: asks for no board while no rows are picked', async () => {
+    const sharedScores = { list: vi.fn(async () => []) };
+    render(<App sharedScores={sharedScores} />);
+    fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
+    fireEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
+    await act(async () => {});
+    expect(sharedScores.list.mock.calls.map(([k]) => k)).toEqual(['hira-romaji:a,ka', 'hira-romaji:a']);
   });
 });

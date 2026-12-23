@@ -3,6 +3,8 @@ import { buildDeck, deckLines } from '../game/deck.js';
 import { newGame, flip, settle, isWon } from '../game/engine.js';
 import Card from './Card.jsx';
 import HighScores from './HighScores.jsx';
+import SharedBoard from './SharedBoard.jsx';
+import { setupKey } from '../scores/scores.js';
 import { formatTime } from './formatTime.js';
 
 const NO_SCORES = { list: [], rank: null };
@@ -10,7 +12,7 @@ const secondsSince = (t) => Math.floor((Date.now() - t) / 1000);
 
 const start = (config, random) => newGame(buildDeck({ ...config, random }));
 
-export default function Game({ config, random, onExit, onWin = () => NO_SCORES, mismatchDelay = 900 }) {
+export default function Game({ config, random, onExit, onWin = () => NO_SCORES, sharedScores = null, mismatchDelay = 900 }) {
   const [game, setGame] = useState(() => start(config, random));
   const [startedAt, setStartedAt] = useState(null);
   const [seconds, setSeconds] = useState(0);
@@ -76,9 +78,14 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
         <div className="win" role="dialog" aria-labelledby="win-title">
           <h2 id="win-title">やった！ You did it!</h2>
           <p>All pairs in {game.moves} moves.</p>
-          <HighScores {...scores} />
           <button className="btn btn--primary" onClick={playAgain}>Play again</button>
           <button className="btn" onClick={onExit}>Change setup</button>
+          <div className="win__boards">
+            {sharedScores && (
+              <SharedBoard api={sharedScores} setupKey={setupKey(config)} result={{ moves: game.moves, seconds }} />
+            )}
+            <HighScores {...scores} />
+          </div>
         </div>
       )}
     </section>

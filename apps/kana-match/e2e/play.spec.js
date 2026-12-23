@@ -6,7 +6,28 @@ const ROWS_A_KA = ['a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko'];
 const T0 = Date.parse('2026-01-02T12:00:00Z');
 
 // The timer and score dates are on screen, so screenshots need a fixed clock.
-test.beforeEach(({ page }) => page.clock.setFixedTime(T0));
+test.beforeEach(async ({ page }) => {
+  await page.clock.setFixedTime(T0);
+  await fakeSharedBoard(page);
+});
+
+// Stands in for the shared scores service. Starts empty, so other tests look the same as without it.
+async function fakeSharedBoard(page, rows = [], { down = false } = {}) {
+  await page.unrouteAll();
+  await page.route('https://scores.test/**', async (route) => {
+    if (down) return route.abort();
+    const request = route.request();
+    if (request.method() === 'POST') {
+      const id = rows.length + 1;
+      rows.push({ id, created_at: new Date(T0).toISOString(), ...request.postDataJSON() });
+      return route.fulfill({ status: 201, json: [{ id }], headers: { 'access-control-allow-origin': '*' } });
+    }
+    const key = new URL(request.url()).searchParams.get('setup_key').replace(/^eq\./, '');
+    const json = rows.filter((r) => r.setup_key === key)
+      .sort((a, b) => a.moves - b.moves || a.seconds - b.seconds || a.id - b.id).slice(0, 10);
+    return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
+  });
+}
 
 async function ready(page) {
   await page.evaluate(() => document.fonts.ready);
@@ -145,4 +166,51 @@ test('F1-F5: best games show on the win banner and setup, and survive a reload',
   await expect(best.getByRole('listitem')).toHaveCount(3);
   await ready(page);
   await expect(page).toHaveScreenshot('08-setup-best-games.png', { fullPage: true });
+});
+
+async function winRowA(page) {
+  await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
+  await page.getByRole('button', { name: /start/i }).click();
+  for (const r of ['a', 'i', 'u', 'e', 'o']) {
+    await page.getByTestId(`card-${r}-hiragana`).click();
+    await page.getByTestId(`card-${r}-romaji`).click();
+  }
+}
+
+test('G1-G3: I enter my name on the shared board and see it among everyone', async ({ page }) => {
+  const names = ['Aki', 'Benjamin99', 'さくら', 'Dee', 'Eli', 'Fay', 'Gus', 'Hana', 'WWWWWWWWWW', 'Jo'];
+  await fakeSharedBoard(page, names.map((name, i) => (
+    { id: i + 1, setup_key: 'hira-romaji:a', name, moves: 6 + i, seconds: 31 + i * 9, created_at: new Date(T0).toISOString() })));
+  await page.goto(`./?seed=${SEED}`);
+  await winRowA(page);
+
+  await page.getByRole('textbox', { name: /your name/i }).fill('Code');
+  await ready(page);
+  await expect(page).toHaveScreenshot('09-win-enter-name.png');
+  await page.getByRole('button', { name: 'Save' }).click();
+
+  const board = page.getByRole('region', { name: /everyone's top 10/i });
+  await expect(board.getByRole('listitem')).toHaveCount(10);
+  await expect(board.getByRole('listitem').first()).toContainText(/Code.*5 moves.*this game/);
+  await expect(board).not.toContainText('Jo');
+  await expect(page).toHaveScreenshot('10-win-shared-board.png');
+  // The banner can be taller than a phone: everything must be reachable by scrolling.
+  await page.getByRole('region', { name: /best games/i }).scrollIntoViewIfNeeded();
+  await expect(page.getByRole('region', { name: /best games/i })).toBeInViewport();
+  expect(await page.evaluate(() => {
+    const win = document.querySelector('.win');
+    return win.scrollWidth <= win.clientWidth;
+  })).toBe(true);
+
+  await page.getByRole('button', { name: /change setup/i }).click();
+  await expect(board.getByRole('listitem').first()).toContainText('Code');
+  await expect(page).toHaveScreenshot('11-setup-shared-board.png', { fullPage: true });
+});
+
+test('G5: with the service down, I can still play, win and keep my own scores', async ({ page }) => {
+  await fakeSharedBoard(page, [], { down: true });
+  await page.goto(`./?seed=${SEED}`);
+  await winRowA(page);
+  await expect(page.getByText(/can't load everyone's scores/i)).toBeVisible();
+  await expect(page.getByRole('region', { name: /best games/i })).toContainText('5 moves');
 });

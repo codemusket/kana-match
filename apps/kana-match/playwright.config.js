@@ -14,6 +14,8 @@ export default defineConfig({
   webServer: {
     command: `npx vite build && npx vite preview --port ${PORT} --strictPort`,
     port: PORT,
+    // Never the real board: play.spec.js answers this address with an in-memory fake.
+    env: { VITE_SCORES_URL: 'https://scores.test', VITE_SCORES_KEY: 'sb_publishable_test' },
     reuseExistingServer: !process.env.CI,
   },
 });

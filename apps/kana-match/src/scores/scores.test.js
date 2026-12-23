@@ -49,4 +49,9 @@ describe('high scores', () => {
     expect(recordScore(store, config, game(6, 2))).toEqual({ list: [game(5), game(6, 2)], rank: 2 });
     expect(saved).toEqual({ [setupKey(config)]: [game(5), game(6, 2)] });
   });
+
+  it('G1: the list length can be changed', () => {
+    const five = [5, 6, 7, 8, 9].map((m) => game(m));
+    expect(addScore(five, game(10), 10)).toEqual({ list: [...five, game(10)], rank: 6 });
+  });
 });

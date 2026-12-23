@@ -50,6 +50,17 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 - **F6** If storage is blocked, full or corrupt, the game still plays and wins normally.
 - **F7** A timer is on screen during play. It starts at my first flip, stops when I win, and resets on Play again.
 
+### Epic G: Shared high scores
+- **G1** One public board for everyone who plays, with a top 10 per setup, ranked like my own list (F2). No accounts, rooms or invite links.
+- **G2** When my win makes the top 10, I type a name, like an arcade machine, and save it. The game remembers my last name in this browser. The same name can appear more than once.
+- **G3** The win banner and the setup screen both show the board for the current setup. With no scores yet, the setup screen shows nothing extra.
+- **G4** Names are 1 to 10 characters, trimmed, no control characters. The database enforces this and sane ranges for moves and time.
+- **G5** If the service is down, paused, slow or blocked, the game and my own scores work as before; the board says it can't load, and a failed save can be retried.
+- **G6** The board sits behind a `SharedScores` interface (`list(key)`, `submit(key, { name, moves, seconds })`, both async), so the service can be swapped. With no service configured (the default, and always in `npm run dev`), nothing about it is shown.
+- **G7** A browser can only read scores and add new ones. It cannot edit or delete, or set a score's date.
+
+Accepted limits: with no sign-in, anyone can use any name, fake a score or flood the board. The owner deletes bad rows in the service's dashboard. Setup steps: [`shared-scores-setup.md`](shared-scores-setup.md).
+
 ### Testing
 - Unit: Vitest for data, deck and engine; Testing Library for components. Full coverage target.
 - E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`, made in the pinned Playwright Docker image (same image locally and in CI).
