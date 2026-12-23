@@ -2,6 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Setup from './Setup.jsx';
+import { ROWS } from '../kana/index.js';
 
 describe('Setup (D1)', () => {
   it('defaults to hiragana-romaji with rows a and ka', async () => {
@@ -46,6 +47,45 @@ describe('Setup (D1)', () => {
     await userEvent.click(screen.getByRole('radio', { name: /katakana ↔ romaji/i }));
     expect(chart('Combinations')).toHaveTextContent('シェshe');
     expect(chart('Extra katakana')).toHaveTextContent('ヴァva');
+  });
+
+  it('H6a: All picks every row of the mode, then clears them', async () => {
+    const onStart = vi.fn();
+    render(<Setup onStart={onStart} />);
+    const all = screen.getByRole('checkbox', { name: 'All rows' });
+    expect(all).toBePartiallyChecked();
+    await userEvent.click(all);
+    expect(all).toBeChecked();
+    expect(all).not.toBePartiallyChecked();
+    await userEvent.click(screen.getByRole('button', { name: /start/i }));
+    expect(onStart).toHaveBeenCalledWith({ mode: 'hira-romaji', rows: ROWS.slice(0, 26) });
+    await userEvent.click(all);
+    expect(all).not.toBeChecked();
+    expect(all).not.toBePartiallyChecked();
+    expect(screen.getByRole('button', { name: /start/i })).toBeDisabled();
+  });
+
+  it('H6a: a section toggle changes only its own rows', async () => {
+    const onStart = vi.fn();
+    render(<Setup initial={{ mode: 'kata-romaji', rows: ['ka', 'fa'] }} onStart={onStart} />);
+    const section = (name) => screen.getByRole('checkbox', { name });
+    await userEvent.click(section('All Dakuten and handakuten'));
+    expect(section('All Dakuten and handakuten')).toBeChecked();
+    expect(section('All Basic')).toBePartiallyChecked();
+    expect(section('All Combinations')).not.toBeChecked();
+    await userEvent.click(section('All Extra katakana'));
+    await userEvent.click(section('All Extra katakana'));
+    await userEvent.click(screen.getByRole('button', { name: /start/i }));
+    expect(onStart).toHaveBeenCalledWith({ mode: 'kata-romaji', rows: ['ka', 'ga', 'za', 'da', 'ba', 'pa'] });
+  });
+
+  it('H5/H6a: clearing all leaves hidden katakana-only rows picked', async () => {
+    render(<Setup initial={{ mode: 'hira-romaji', rows: ['fa'] }} onStart={() => {}} />);
+    await userEvent.click(screen.getByRole('checkbox', { name: 'All rows' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'All rows' }));
+    await userEvent.click(screen.getByRole('radio', { name: /katakana ↔ romaji/i }));
+    expect(screen.getByRole('checkbox', { name: 'fa row' })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: 'a row' })).not.toBeChecked();
   });
 
   it('H5: katakana-only rows are ignored in other modes and come back', async () => {

@@ -32,9 +32,15 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 .chip { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #ffffff10; cursor: pointer; user-select: none; }
 .chip:has(input:checked) { background: var(--shu); }
 
+/* Quick picks: one for everything, one in the corner of each section. */
+.quick { margin-bottom: 16px; }
+.chip--all:has(input:indeterminate) { box-shadow: inset 0 0 0 1px var(--shu); }
+.chart .chip--all { position: absolute; right: 8px; top: -18px; z-index: 1; padding: 3px 12px; background-color: #3a3535; }
+.chart .chip--all:has(input:checked) { background-color: var(--shu); }
+
 /* The kana chart: checkbox, consonant, then five vowel columns. */
 .charts { columns: 2 400px; column-gap: 16px; }
-.chart { display: block; break-inside: avoid; padding: 8px; }
+.chart { position: relative; display: block; break-inside: avoid; padding: 14px 8px 8px; }
 .chart__row { display: block; position: relative; cursor: pointer; border-radius: 8px; margin-top: 4px; background: #ffffff10; user-select: none; }
 .chart__row:has(input:checked) { background: var(--shu); }
 .chart__row:has(input:focus-visible) { outline: 3px solid var(--gold); outline-offset: 1px; }

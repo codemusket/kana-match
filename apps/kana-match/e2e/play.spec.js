@@ -127,13 +127,24 @@ const spills = (page, selector) => page.locator(selector).evaluateAll((els) => e
 test('H1/H6: the setup screen is the whole kana chart', async ({ page }) => {
   await page.goto(`./?seed=${SEED}`);
   await page.getByRole('radio', { name: /katakana ↔ romaji/i }).check();
-  await expect(page.getByRole('checkbox')).toHaveCount(33);
+  await expect(page.getByRole('checkbox', { name: / row$/ })).toHaveCount(33);
   await ready(page);
   await scrollTo(page, 'bottom');
   await expect(page).toHaveScreenshot('12-setup-katakana-chart.png', { fullPage: true });
   await page.setViewportSize({ ...page.viewportSize(), width: 320 });
   expect(await spills(page, '.chart__kana, .chart__match')).toEqual([]);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test('H6a: one tap picks a whole section, another picks everything', async ({ page }) => {
+  await page.goto(`./?seed=${SEED}`);
+  await page.getByRole('checkbox', { name: 'All Dakuten and handakuten' }).check();
+  await ready(page);
+  await scrollTo(page, 'bottom');
+  await expect(page).toHaveScreenshot('14-setup-section-picked.png', { fullPage: true });
+  await page.getByRole('checkbox', { name: 'All rows' }).click();
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(page.getByText('Pairs: 0 / 104')).toBeVisible();
 });
 
 test('H2-H7: the board follows the chart, with gaps and shared readings', async ({ page }) => {

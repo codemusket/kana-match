@@ -77,6 +77,7 @@ The game follows the organization of a textbook kana chart: vowels across, conso
 - **H4** Cards that show the same reading are interchangeable: either "ji" card matches either じ or ぢ. Two kana cards never match each other in the romaji modes. In `hira-kata`, ぢ matches only ヂ.
 - **H5** Kana that exist only in katakana (シェ, チェ, ジェ and the Extra section) appear only in `kata-romaji`. Rows picked there are ignored, not lost, when I switch to a mode without them.
 - **H6** The setup screen is the chart. Each chart row is a checkbox showing every kana with its match under it (its romaji, or its katakana in `hira-kata`).
+- **H6a** An "All" toggle picks every row, and each section has its own. Pressed when everything it covers is picked, it clears them instead. With only some picked, it shows as partly on. It covers only the rows of the current mode.
 - **H7** The board is the chart too: vowels on top, the consonant beside each line, and kana cards in their chart cells. The second line's cards are shuffled within their row, using the same cells.
 - **H8** On a wide screen the matching line sits to the right of its kana line, so the left half is the chart itself. On a narrow one it sits below.
 - **H9** The original ten row keys never change, so scores saved before the chart stay with their setup.

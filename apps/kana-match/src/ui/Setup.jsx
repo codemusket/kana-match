@@ -11,17 +11,37 @@ const MODE_LABELS = {
   'hira-kata': 'Hiragana ↔ Katakana',
 };
 
+// Checks or clears a group of rows at once; half-checked while only some are picked.
+function AllToggle({ name, group, rows, onPick, children = 'All' }) {
+  const count = group.filter((r) => rows.includes(r)).length;
+  const all = count === group.length;
+  return (
+    <label className="chip chip--all">
+      <input
+        type="checkbox"
+        aria-label={name}
+        checked={all}
+        ref={(el) => { if (el) el.indeterminate = count > 0 && !all; }}
+        onChange={() => onPick(group, !all)}
+      />
+      {children}
+    </label>
+  );
+}
+
 // One table of the chart. A row can span two lines (wa and n), which then share one checkbox.
-function ChartSection({ title, lines, rows, onToggle }) {
+function ChartSection({ title, lines, rows, onPick }) {
+  const byRow = Object.groupBy(lines, (l) => l.row);
   return (
     <fieldset className="chart">
       <legend>{title}</legend>
+      <AllToggle name={`All ${title}`} group={Object.keys(byRow)} rows={rows} onPick={onPick} />
       <div className="chart__line chart__head" aria-hidden="true">
         {VOWELS.map((v, i) => <span key={v} style={{ gridColumn: i + 3 }}>{v}</span>)}
       </div>
-      {Object.entries(Object.groupBy(lines, (l) => l.row)).map(([row, rowLines]) => (
+      {Object.entries(byRow).map(([row, rowLines]) => (
         <label key={row} className="chart__row">
-          <input type="checkbox" aria-label={`${row} row`} checked={rows.includes(row)} onChange={() => onToggle(row)} />
+          <input type="checkbox" aria-label={`${row} row`} checked={rows.includes(row)} onChange={() => onPick([row], !rows.includes(row))} />
           {rowLines.map(({ label, cells }) => (
             <span key={label} className="chart__line">
               <span className="chart__consonant">{label}</span>
@@ -46,8 +66,8 @@ export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], 
   const [picked, setPicked] = useState(initial.rows);
   const rows = rowsFor(mode, picked);
 
-  const toggleRow = (row) =>
-    setPicked((cur) => (cur.includes(row) ? cur.filter((r) => r !== row) : ROWS.filter((r) => r === row || cur.includes(r))));
+  const pick = (group, on) =>
+    setPicked((cur) => ROWS.filter((r) => (group.includes(r) ? on : cur.includes(r))));
 
   return (
     <section className="setup">
@@ -61,9 +81,12 @@ export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], 
           </label>
         ))}
       </fieldset>
+      <div className="quick">
+        <AllToggle name="All rows" group={rowsFor(mode, ROWS)} rows={rows} onPick={pick}>All rows</AllToggle>
+      </div>
       <div className="charts">
         {SECTIONS.filter((s) => rowsFor(mode, s.rows).length > 0).map((s) => (
-          <ChartSection key={s.title} title={s.title} lines={chartFor(mode, s.rows)} rows={rows} onToggle={toggleRow} />
+          <ChartSection key={s.title} title={s.title} lines={chartFor(mode, s.rows)} rows={rows} onPick={pick} />
         ))}
       </div>
       <div className="start">
