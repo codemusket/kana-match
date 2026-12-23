@@ -28,6 +28,8 @@ const kanaFor = (mode, rows) => getKana({ rows, kinds: kindsOf(mode) });
 // The given rows that this mode can play, in chart order.
 export const rowsFor = (mode, rows) => [...new Set(kanaFor(mode, rows).map((k) => k.row))];
 
+export const countPairs = (mode, rows) => kanaFor(mode, rows).length;
+
 // The chart as this mode plays it: `face` is the kana, `match` what it pairs with.
 export function chartFor(mode, rows) {
   const [first, second] = kindsOf(mode);

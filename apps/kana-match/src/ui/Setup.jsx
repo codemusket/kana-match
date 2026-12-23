@@ -4,12 +4,9 @@ import { chartFor, rowsFor } from '../game/deck.js';
 import HighScores from './HighScores.jsx';
 import SharedBoard from './SharedBoard.jsx';
 import { setupKey } from '../scores/scores.js';
-
-export const MODE_LABELS = {
-  'hira-romaji': 'Hiragana ↔ Romaji',
-  'kata-romaji': 'Katakana ↔ Romaji',
-  'hira-kata': 'Hiragana ↔ Katakana',
-};
+import { maxPoints, PER_MISS, PER_PAIR, PER_SECOND } from '../scores/points.js';
+import { MODE_LABELS } from './setupLabels.js';
+import { formatPoints } from './formatPoints.js';
 
 const ORDER_LABELS = { rows: 'Within each row', all: 'Whole board' };
 
@@ -77,7 +74,7 @@ function ChartSection({ title, lines, rows, onPick }) {
 
 export const DEFAULT_CONFIG = { mode: 'hira-romaji', rows: ['a', 'ka'], order: 'rows' };
 
-export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], sharedScores = null, onStart }) {
+export default function Setup({ initial = DEFAULT_CONFIG, best = [], sharedScores = null, onStart }) {
   const [mode, setMode] = useState(initial.mode);
   const [picked, setPicked] = useState(initial.rows);
   const [order, setOrder] = useState(initial.order);
@@ -100,14 +97,18 @@ export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], 
           <ChartSection key={s.title} title={s.title} lines={chartFor(mode, s.rows)} rows={rows} onPick={pick} />
         ))}
       </div>
+      <div className="points">
+        <p>{PER_PAIR.rows} points a pair, {PER_PAIR.all} on the whole board. A miss costs {PER_MISS}, a second costs {PER_SECOND}.</p>
+        {rows.length > 0 && <p className="points__max">Worth up to {formatPoints(maxPoints(setupKey(config)))}</p>}
+      </div>
       <div className="start">
         <button className="btn btn--primary" disabled={rows.length === 0} onClick={() => onStart(config)}>
           Start はじめ
         </button>
       </div>
       <div className="boards">
-        {sharedScores && rows.length > 0 && <SharedBoard api={sharedScores} setupKey={setupKey(config)} />}
-        <HighScores list={scoresFor(config)} />
+        {sharedScores && <SharedBoard api={sharedScores} />}
+        <HighScores list={best} />
       </div>
     </section>
   );

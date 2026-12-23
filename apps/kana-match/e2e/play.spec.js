@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test';
+import { pointsFor } from '../src/scores/points.js';
 
 const SEED = 1;
 const ROWS_A_KA = ['a', 'i', 'u', 'e', 'o', 'ka', 'ki', 'ku', 'ke', 'ko'];
@@ -22,10 +23,9 @@ async function fakeSharedBoard(page, rows = [], { down = false } = {}) {
       rows.push({ id, created_at: new Date(T0).toISOString(), ...request.postDataJSON() });
       return route.fulfill({ status: 201, json: [{ id }], headers: { 'access-control-allow-origin': '*' } });
     }
-    const params = new URL(request.url()).searchParams;
-    const key = params.get('setup_key')?.replace(/^eq\./, '');
-    const json = rows.filter((r) => key === undefined || r.setup_key === key)
-      .sort((a, b) => a.moves - b.moves || a.seconds - b.seconds || a.id - b.id).slice(0, Number(params.get('limit')));
+    const json = rows.map((r) => ({ ...r, points: pointsFor({ ...r, setupKey: r.setup_key }) }))
+      .sort((a, b) => b.points - a.points || a.id - b.id)
+      .slice(0, Number(new URL(request.url()).searchParams.get('limit')));
     return route.fulfill({ json, headers: { 'access-control-allow-origin': '*' } });
   });
 }
@@ -84,6 +84,11 @@ test('play a seeded hiragana-romaji game to a win', async ({ page }) => {
   }
   await expect(page.getByRole('heading', { name: /やった/ })).toBeVisible();
   await expect(page.getByText('All pairs in 11 moves.')).toBeVisible();
+  const covered = await page.getByTestId('side').evaluateAll((sides) => sides.map((el) => {
+    const { x, y, width, height } = el.getBoundingClientRect();
+    return document.elementFromPoint(x + width / 2, y + height / 2).closest('.win') !== null;
+  }));
+  expect(covered).toEqual([true, true]); // the banner lies over the sticky side names
   await expect(page).toHaveScreenshot('04-win.png');
 
   await page.getByRole('button', { name: /play again/i }).click();
@@ -260,15 +265,13 @@ test('F1-F5: best games show on the win banner and setup, and survive a reload',
   await playToWin({ mistakes: 1, seconds: 42 });
   await page.getByRole('button', { name: /play again/i }).click();
   await playToWin({ mistakes: 1, seconds: 25 });
-  await expect(best.getByRole('listitem')).toContainText([/5 moves.*1:10/, /6 moves.*0:25/, /6 moves.*0:42/]);
-  await expect(best.getByRole('listitem').nth(1)).toContainText('this game');
+  await expect(best.getByRole('listitem')).toContainText([/465 points/, /448 points/, /430 points/]);
+  await expect(best.getByRole('listitem').nth(0)).toContainText('this game');
   await ready(page);
   await expect(page).toHaveScreenshot('07-win-best-games.png');
 
   await page.reload();
   await pressPlay(page);
-  await expect(best).toHaveCount(0); // default setup (a + ka) has no games yet
-  await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
   await expect(best.getByRole('listitem')).toHaveCount(3);
   await ready(page);
   await scrollTo(page, 'bottom');
@@ -298,7 +301,7 @@ test('G1-G3: I enter my name on the shared board and see it among everyone', asy
 
   const board = page.getByRole('region', { name: /everyone's top 10/i });
   await expect(board.getByRole('listitem')).toHaveCount(10);
-  await expect(board.getByRole('listitem').first()).toContainText(/Code.*5 moves.*this game/);
+  await expect(board.getByRole('listitem').first()).toContainText(/Code.*500 points.*this game/);
   await expect(board).not.toContainText('Jo');
   await expect(page).toHaveScreenshot('10-win-shared-board.png');
   // The banner can be taller than a phone: everything must be reachable by scrolling.
@@ -320,22 +323,22 @@ test('G5: with the service down, I can still play, win and keep my own scores', 
   await openSetup(page);
   await winRowA(page);
   await expect(page.getByText(/can't load everyone's scores/i)).toBeVisible();
-  await expect(page.getByRole('region', { name: /best games/i })).toContainText('5 moves');
+  await expect(page.getByRole('region', { name: /best games/i })).toContainText('500 points');
 });
 
 const topRows = [
   ['hira-romaji:a,ka:rows', [['Aki', 11, 38], ['さくら', 12, 41], ['Benjamin99', 12, 55], ['Fourth', 20, 90]]],
   ['kata-romaji:sa', [['Hana', 6, 21], ['Jo', 7, 25]]],
-  ['hira-kata:a,ka,sa,ta,na,ha:all', [['WWWWWWWWWW', 48, 230]]],
+  ['hira-kata:a,ka,sa,ta,na,ha:all', [['WWWWWWWWWW', 48, 230], ['Slowpoke', 900, 4000]]],
 ].flatMap(([setup_key, games]) => games.map(([name, moves, seconds]) => ({ setup_key, name, moves, seconds })))
   .map((row, i) => ({ id: i + 1, created_at: new Date(T0).toISOString(), ...row }));
 
-test('I1-I4: the splash rolls the top scores of each setup, then Play opens the setup screen', async ({ page }) => {
+test('I1-I4: the splash rolls the top scores of all setups, then Play opens the setup screen', async ({ page }) => {
   await fakeSharedBoard(page, topRows);
   await page.goto(`./?seed=${SEED}`);
   const top = page.getByRole('region', { name: /top scores/i });
-  await expect(top.getByRole('listitem')).toHaveCount(6); // the loop's second copy is hidden from screen readers
-  await expect(top).not.toContainText('Fourth');
+  await expect(top.getByRole('listitem')).toHaveCount(8); // the loop's second copy is hidden from screen readers
+  await expect(top.getByRole('listitem').first()).toContainText('WWWWWWWWWW 5,590 points');
 
   const y = () => top.getByText('Aki').first().evaluate((el) => el.getBoundingClientRect().top);
   await page.mouse.move(0, 0);

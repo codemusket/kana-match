@@ -1,30 +1,32 @@
 import { useEffect, useState } from 'react';
 import { addScore } from '../scores/scores.js';
+import { pointsFor } from '../scores/points.js';
 import { createNameStore } from '../scores/nameStore.js';
 import { SHARED_MAX } from '../scores/restSharedScores.js';
 import HighScores from './HighScores.jsx';
 
 const names = createNameStore();
 
-// Everyone's top 10 for one setup. Pass `result` after a win to offer name entry when it makes the board.
-export default function SharedBoard({ api, setupKey, result = null }) {
-  const [loaded, setLoaded] = useState(null); // { setupKey, list } or { setupKey, failed }
+// Everyone's top 10. Pass `result` ({ setupKey, moves, seconds }) after a win to offer name entry when it makes the board.
+export default function SharedBoard({ api, result = null }) {
+  const [loaded, setLoaded] = useState(null); // { list } or { failed }
   const [savedId, setSavedId] = useState(null);
   const [name, setName] = useState(names.load);
   const [status, setStatus] = useState('idle'); // idle | saving | failed
 
   useEffect(() => {
     let current = true;
-    const show = (outcome) => { if (current) setLoaded({ setupKey, ...outcome }); };
-    api.list(setupKey).then((list) => show({ list }), () => show({ failed: true }));
+    const show = (outcome) => { if (current) setLoaded(outcome); };
+    api.list().then((list) => show({ list }), () => show({ failed: true }));
     return () => { current = false; };
-  }, [api, setupKey, savedId]);
+  }, [api, savedId]);
 
-  if (loaded?.setupKey !== setupKey) return null;
+  if (loaded === null) return null;
   if (loaded.failed) return <p className="scores__note">Can't load everyone's scores right now.</p>;
 
   const { list } = loaded;
-  const canEnter = result !== null && savedId === null && addScore(list, result, SHARED_MAX).rank !== null;
+  const makesBoard = () => addScore(list, { points: pointsFor(result) }, SHARED_MAX).rank !== null;
+  const canEnter = result !== null && savedId === null && makesBoard();
   if (list.length === 0 && !canEnter) return null;
   const cleanName = name.trim();
 
@@ -32,7 +34,8 @@ export default function SharedBoard({ api, setupKey, result = null }) {
     event.preventDefault();
     setStatus('saving');
     try {
-      const { id } = await api.submit(setupKey, { name: cleanName, ...result });
+      const { setupKey, moves, seconds } = result;
+      const { id } = await api.submit(setupKey, { name: cleanName, moves, seconds });
       names.save(cleanName);
       setSavedId(id);
     } catch {

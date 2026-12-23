@@ -1,8 +1,7 @@
 // SharedScores backed by a PostgREST table, which is what Supabase serves at /rest/v1.
-// A SharedScores is any object with async list(key) -> score[], submit(key, { name, moves, seconds }) -> { id }
-// and listAll() -> score[] with a setupKey each. Both lists come ranked, best first.
+// A SharedScores is any object with async list(limit) -> score[], the best games of all setups by points, and
+// submit(setupKey, { name, moves, seconds }) -> { id }. The board works out the points itself.
 export const SHARED_MAX = 10;
-const ALL_MAX = 1000; // Supabase's own default limit per request
 const TIMEOUT_MS = 8000;
 
 export function createRestSharedScores({ url, key, fetch = (...args) => globalThis.fetch(...args) }) {
@@ -17,20 +16,11 @@ export function createRestSharedScores({ url, key, fetch = (...args) => globalTh
   };
 
   return {
-    async list(setupKey) {
+    async list(limit = SHARED_MAX) {
       const rows = await request({
-        select: 'id,name,moves,seconds,created_at',
-        setup_key: `eq.${setupKey}`,
-        order: 'moves,seconds,created_at',
-        limit: SHARED_MAX,
-      });
-      return rows.map(({ created_at: date, ...score }) => ({ ...score, date }));
-    },
-    async listAll() {
-      const rows = await request({
-        select: 'id,setup_key,name,moves,seconds,created_at',
-        order: 'moves,seconds,created_at',
-        limit: ALL_MAX,
+        select: 'id,setup_key,name,points,moves,seconds,created_at',
+        order: 'points.desc,created_at',
+        limit,
       });
       return rows.map(({ setup_key: setupKey, created_at: date, ...score }) => ({ setupKey, ...score, date }));
     },

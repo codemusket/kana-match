@@ -3,29 +3,30 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import Splash from './Splash.jsx';
 
 const games = [
-  { id: 1, setupKey: 'hira-romaji:a,ka:rows', name: 'Aki', moves: 11, seconds: 65, date: '2026-01-02T12:00:00Z' },
-  { id: 2, setupKey: 'kata-romaji:sa', name: 'Hana', moves: 12, seconds: 20, date: '2026-01-02T12:00:00Z' },
+  { id: 1, setupKey: 'hira-romaji:a,ka:rows', name: 'Aki', points: 925, moves: 11, seconds: 65, date: '2026-01-02T12:00:00Z' },
+  { id: 2, setupKey: 'kata-romaji:sa', name: 'Hana', points: 160, moves: 12, seconds: 20, date: '2026-01-02T12:00:00Z' },
 ];
-const show = async (listAll) => {
-  render(<Splash sharedScores={{ listAll }} onPlay={() => {}} />);
+const show = async (list) => {
+  render(<Splash sharedScores={{ list }} onPlay={() => {}} />);
   await act(async () => {});
 };
 
 describe('Splash', () => {
   it('I1/I5: Play works while the scores are still loading', () => {
     const onPlay = vi.fn();
-    render(<Splash sharedScores={{ listAll: () => new Promise(() => {}) }} onPlay={onPlay} />);
+    render(<Splash sharedScores={{ list: () => new Promise(() => {}) }} onPlay={onPlay} />);
     fireEvent.click(screen.getByRole('button', { name: /^play/i }));
     expect(onPlay).toHaveBeenCalledOnce();
     expect(screen.queryByText(/no scores yet|can't load/i)).not.toBeInTheDocument();
   });
 
-  it('I3/I4: groups the top scores by setup', async () => {
-    await show(async () => games);
+  it('I3/I4: rolls the top 30 by points, with how each was made', async () => {
+    const list = vi.fn(async () => games);
+    await show(list);
+    expect(list).toHaveBeenCalledWith(30);
     const top = within(screen.getByRole('region', { name: /top scores/i }));
-    expect(top.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Hiragana ↔ Romaji a, ka rows, shuffled rows', 'Katakana ↔ Romaji sa row, chart order']);
-    expect(top.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Aki 11 moves 1:05', 'Hana 12 moves 0:20']);
+    expect(top.getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+      'Aki 925 points Hiragana ↔ Romaji · a, ka rows · shuffled rows', 'Hana 160 points Katakana ↔ Romaji · sa row · chart order']);
   });
 
   it('I2: the second copy that closes the loop is hidden from screen readers', async () => {
@@ -52,7 +53,7 @@ describe('Splash', () => {
 
   it('ignores an answer that arrives after I press Play', async () => {
     let answer;
-    const { unmount } = render(<Splash sharedScores={{ listAll: () => new Promise((r) => { answer = r; }) }} onPlay={() => {}} />);
+    const { unmount } = render(<Splash sharedScores={{ list: () => new Promise((r) => { answer = r; }) }} onPlay={() => {}} />);
     unmount();
     await act(async () => answer(games));
     expect(screen.queryByText('Aki')).not.toBeInTheDocument();

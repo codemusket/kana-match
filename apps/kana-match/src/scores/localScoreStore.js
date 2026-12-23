@@ -6,11 +6,22 @@ const isScore = (s) =>
 
 // Storage is looked up lazily: merely reading window.localStorage can throw when it is blocked.
 export function createLocalScoreStore(getStorage = () => window.localStorage) {
+  const load = (key) => {
+    try {
+      const list = JSON.parse(getStorage().getItem(PREFIX + key));
+      return Array.isArray(list) ? list.filter(isScore) : [];
+    } catch {
+      return [];
+    }
+  };
   return {
-    load(key) {
+    load,
+    loadAll() {
       try {
-        const list = JSON.parse(getStorage().getItem(PREFIX + key));
-        return Array.isArray(list) ? list.filter(isScore) : [];
+        return Object.keys(getStorage())
+          .filter((k) => k.startsWith(PREFIX))
+          .map((k) => k.slice(PREFIX.length))
+          .map((setupKey) => ({ setupKey, list: load(setupKey) }));
       } catch {
         return [];
       }

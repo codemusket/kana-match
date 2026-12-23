@@ -12,6 +12,16 @@ describe('localScoreStore', () => {
     expect(createLocalScoreStore().load('two')).toEqual([]);
   });
 
+  it('F5: loads every saved setup at once, leaving other data on the origin alone', () => {
+    const store = createLocalScoreStore();
+    store.save('one', list);
+    store.save('two', []);
+    window.localStorage.setItem('kana-match:name', 'Aki');
+    window.localStorage.setItem('other-app', '{}');
+    expect(store.loadAll().toSorted((a, b) => a.setupKey.localeCompare(b.setupKey)))
+      .toEqual([{ setupKey: 'one', list }, { setupKey: 'two', list: [] }]);
+  });
+
   it('F5: namespaces its keys, because github.io pages share one origin', () => {
     createLocalScoreStore().save('one', list);
     expect(window.localStorage.key(0)).toMatch(/^kana-match:/);
@@ -31,6 +41,7 @@ describe('localScoreStore', () => {
   it('F6: blocked storage never throws', () => {
     const store = createLocalScoreStore(() => { throw new Error('SecurityError'); });
     expect(store.load('one')).toEqual([]);
+    expect(store.loadAll()).toEqual([]);
     expect(() => store.save('one', list)).not.toThrow();
   });
 });

@@ -4,7 +4,7 @@ The shared board uses [Supabase](https://supabase.com) (Free plan). Until step 4
 
 1. Sign up at https://supabase.com and create an organization on the Free plan.
 2. Create a project. Let it generate the database password and keep that in your password manager. The game never uses it.
-3. In the project, open **SQL Editor**, paste all of [`apps/kana-match/db/shared-scores.sql`](../../apps/kana-match/db/shared-scores.sql) and run it once. Then do the same with [`shared-scores-2-chart-rows.sql`](../../apps/kana-match/db/shared-scores-2-chart-rows.sql), which allows the rows added by the kana chart, and with [`shared-scores-3-shuffle.sql`](../../apps/kana-match/db/shared-scores-3-shuffle.sql), which allows a board per shuffle.
+3. In the project, open **SQL Editor**, paste all of [`apps/kana-match/db/shared-scores.sql`](../../apps/kana-match/db/shared-scores.sql) and run it once. Then do the same with [`shared-scores-2-chart-rows.sql`](../../apps/kana-match/db/shared-scores-2-chart-rows.sql), which allows the rows added by the kana chart, and with [`shared-scores-3-shuffle.sql`](../../apps/kana-match/db/shared-scores-3-shuffle.sql), which allows a board per shuffle, and with [`shared-scores-4-points.sql`](../../apps/kana-match/db/shared-scores-4-points.sql), which adds points.
 4. Open the project's **Connect** dialog. Copy the project URL and the **publishable** key (`sb_publishable_...`) into `apps/kana-match/.env.production`:
    ```
    VITE_SCORES_URL=https://<project>.supabase.co

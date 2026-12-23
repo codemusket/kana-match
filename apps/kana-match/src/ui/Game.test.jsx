@@ -2,7 +2,7 @@ import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, within, act, fireEvent } from '@testing-library/react';
 import Game from './Game.jsx';
 
-const cfg = { mode: 'hira-romaji', rows: ['ya'] }; // 3 pairs: ya yu yo
+const cfg = { mode: 'hira-romaji', rows: ['ya'], order: 'rows' }; // 3 pairs: ya yu yo
 const fixedRandom = () => 0; // deterministic order
 
 const card = (label) => screen.getAllByRole('button').find((b) => b.getAttribute('aria-label') === label);
@@ -119,8 +119,37 @@ describe('Game (D2/D5/D6)', () => {
     expect(screen.getByText('Time: 0:00')).toBeInTheDocument();
   });
 
+  it('P5: the win banner shows the points and what they are made of', () => {
+    vi.useFakeTimers();
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} mismatchDelay={500} />);
+    fireEvent.click(screen.getByTestId('card-ya-hiragana'));
+    fireEvent.click(screen.getByTestId('card-yu-romaji'));
+    act(() => vi.advanceTimersByTime(20000));
+    for (const r of ['ya', 'yu', 'yo']) {
+      fireEvent.click(screen.getByTestId(`card-${r}-hiragana`));
+      fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
+    }
+    expect(screen.getByText('270 points')).toBeInTheDocument();
+    expect(screen.getByText('3 pairs +300, 1 miss −10, 0:20 −20')).toBeInTheDocument();
+  });
+
+  it('P5: a slow game still gets the minimum, and says so', () => {
+    vi.useFakeTimers();
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} mismatchDelay={500} />);
+    fireEvent.click(screen.getByTestId('card-ya-hiragana'));
+    act(() => vi.advanceTimersByTime(600000));
+    fireEvent.click(screen.getByTestId('card-ya-romaji'));
+    for (const r of ['yu', 'yo']) {
+      fireEvent.click(screen.getByTestId(`card-${r}-hiragana`));
+      fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
+    }
+    expect(screen.getByText('30 points')).toBeInTheDocument();
+    expect(screen.getByText('3 pairs +300, 0 misses −0, 10:00 −600 (30 is the minimum)')).toBeInTheDocument();
+  });
+
   it('F3: reports a win once and shows the returned list, then clears it on Play again', () => {
-    const list = [{ moves: 3, seconds: 0, date: '2026-01-02T12:00:00.000Z' }, { moves: 8, seconds: 42, date: '2026-01-01T12:00:00.000Z' }];
+    const setupKey = 'hira-romaji:ya:rows';
+    const list = [{ setupKey, points: 300, moves: 3, seconds: 0, date: '2026-01-02T12:00:00.000Z' }, { setupKey, points: 208, moves: 8, seconds: 42, date: '2026-01-01T12:00:00.000Z' }];
     const onWin = vi.fn(() => ({ list, rank: 1 }));
     render(<Game config={cfg} random={fixedRandom} onExit={() => {}} onWin={onWin} />);
     const win = () => ['ya', 'yu', 'yo'].forEach((r) => {

@@ -3,7 +3,7 @@ import Setup, { DEFAULT_CONFIG } from './Setup.jsx';
 import Game from './Game.jsx';
 import Splash from './Splash.jsx';
 import { seededRandom } from '../game/random.js';
-import { recordScore, setupKey } from '../scores/scores.js';
+import { bestGames, recordScore } from '../scores/scores.js';
 import { createLocalScoreStore } from '../scores/localScoreStore.js';
 import { sharedScoresFromEnv } from '../scores/restSharedScores.js';
 
@@ -39,7 +39,7 @@ export default function App({ seed = null, scoreStore = localScores, sharedScore
         <Setup
           initial={config}
           sharedScores={sharedScores}
-          scoresFor={(c) => scoreStore.load(setupKey(c))}
+          best={bestGames(scoreStore)}
           onStart={(c) => { setConfig(c); setPlaying(true); }}
         />
       )}

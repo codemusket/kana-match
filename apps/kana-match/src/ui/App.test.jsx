@@ -20,8 +20,7 @@ describe('App', () => {
 
   it('I1: opens on the splash with top scores; leaving a game goes back to setup', async () => {
     const sharedScores = {
-      list: async () => [],
-      listAll: async () => [{ id: 1, setupKey: 'hira-romaji:a', name: 'Aki', moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }],
+      list: async () => [{ id: 1, setupKey: 'hira-romaji:a', name: 'Aki', points: 180, moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }],
     };
     render(<App seed={3} sharedScores={sharedScores} />);
     expect(screen.queryByRole('checkbox')).not.toBeInTheDocument();
@@ -48,59 +47,48 @@ describe('App', () => {
     expect(screen.getAllByRole('button', { name: /face-down card/i })).toHaveLength(20);
   });
 
-  it('F1/F5: a win is saved for its setup and is still there after a remount', () => {
-    const { unmount } = renderPastSplash(<App seed={3} />);
+  const winRowA = () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     fireEvent.click(screen.getByRole('button', { name: /start/i }));
     for (const r of ['a', 'i', 'u', 'e', 'o']) {
       fireEvent.click(screen.getByTestId(`card-${r}-hiragana`));
       fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
     }
-    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('5 moves');
+  };
+
+  it('F1/F4/F5: a win is saved, shows whatever setup is picked, and is still there after a remount', () => {
+    const best = () => screen.getByRole('region', { name: /best games/i });
+    const { unmount } = renderPastSplash(<App seed={3} />);
+    winRowA();
+    expect(best()).toHaveTextContent('500 points');
     fireEvent.click(screen.getByRole('button', { name: /change setup/i }));
-    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('5 moves');
+    expect(best()).toHaveTextContent('500 points');
+    fireEvent.click(screen.getByRole('radio', { name: /katakana ↔ romaji/i }));
+    expect(best()).toHaveTextContent('500 points');
 
     unmount();
     renderPastSplash(<App seed={3} />);
-    expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
-    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('5 moves');
+    expect(best()).toHaveTextContent('500 points');
   });
 
   it('F5: accepts any ScoreStore', () => {
-    const scoreStore = { load: () => [{ moves: 12, seconds: 42, date: '2026-01-02T12:00:00.000Z' }], save: () => {} };
+    const list = [{ moves: 12, seconds: 42, date: '2026-01-02T12:00:00.000Z' }];
+    const scoreStore = { load: () => list, loadAll: () => [{ setupKey: 'hira-romaji:a,ka:rows', list }], save: () => {} };
     renderPastSplash(<App scoreStore={scoreStore} />);
-    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('12 moves');
+    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('938 points');
   });
 
-  it('G3: a shared board shows on setup and on the win banner, where I can enter my name', async () => {
+  it('G3: the shared board shows on setup and on the win banner, where I can enter my name', async () => {
     const sharedScores = {
-      listAll: async () => [],
-      list: vi.fn(async (key) => (key === 'hira-romaji:a:rows' ? [{ id: 1, name: 'Aki', moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }] : [])),
+      list: vi.fn(async () => [{ id: 1, setupKey: 'hira-romaji:a', name: 'Aki', points: 180, moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }]),
       submit: vi.fn(async () => ({ id: 2 })),
     };
     renderPastSplash(<App seed={3} sharedScores={sharedScores} />);
-    expect(screen.queryByText('Aki')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     expect(await screen.findByText('Aki')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: /start/i }));
-    expect(screen.queryByText('Aki')).not.toBeInTheDocument();
-    for (const r of ['a', 'i', 'u', 'e', 'o']) {
-      fireEvent.click(screen.getByTestId(`card-${r}-hiragana`));
-      fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
-    }
+    winRowA();
     fireEvent.change(await screen.findByRole('textbox', { name: /your name/i }), { target: { value: 'Code' } });
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
     await waitFor(() => expect(sharedScores.submit).toHaveBeenCalledWith('hira-romaji:a:rows', { name: 'Code', moves: 5, seconds: 0 }));
     await act(async () => {});
-  });
-
-  it('G3: asks for no board while no rows are picked', async () => {
-    const sharedScores = { list: vi.fn(async () => []), listAll: async () => [] };
-    renderPastSplash(<App sharedScores={sharedScores} />);
-    fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
-    fireEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
-    await act(async () => {});
-    expect(sharedScores.list.mock.calls.map(([k]) => k)).toEqual(['hira-romaji:a,ka:rows', 'hira-romaji:a:rows']);
   });
 });

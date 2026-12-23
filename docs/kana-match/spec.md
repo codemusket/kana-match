@@ -48,22 +48,22 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 - **E2** Each push to `main` builds and deploys the site to GitHub Pages.
 
 ### Epic F: High scores
-- **F1** When I win, the game is saved to a top 5 list for that exact setup (pair mode + rows + shuffle). Different setups never share a list, because their pair counts or difficulty differ. Scores from before the shuffle choice, when kana lay in chart order, are kept but not mixed in: that board was easier.
-- **F2** The list is ranked by fewest moves, then by fastest time (whole seconds). On a full tie the earlier game stays ahead. A game outside the top 5 is not saved.
-- **F3** The win banner shows the list, with each game's moves, time and date. If this game made the list, its line is marked "this game".
-- **F4** The setup screen shows the list for the mode, rows and shuffle picked right now, and updates as I change them. With no games yet, nothing is shown.
-- **F5** Scores survive a reload. They live only in this browser, behind a `ScoreStore` interface (`load(key)`, `save(key, list)`), so storage can be swapped later.
+- **F1** When I win, the game is saved in this browser. My best 5 games over all setups are one list, because points (Epic P) make different setups comparable. The store keeps the best 5 per setup (pair mode + rows + shuffle), so a list per setup stays possible.
+- **F2** The list is ranked by points. On a tie the earlier game stays ahead.
+- **F3** The win banner shows the list, with each game's points, setup, moves, time and date. If this game made the list, its line is marked "this game".
+- **F4** The setup screen shows the same list, whatever is picked. With no games yet, nothing is shown.
+- **F5** Scores survive a reload. They live only in this browser, behind a `ScoreStore` interface (`load(key)`, `loadAll()`, `save(key, list)`), so storage can be swapped later.
 - **F6** If storage is blocked, full or corrupt, the game still plays and wins normally.
 - **F7** A timer is on screen during play. It starts at my first flip, stops when I win, and resets on Play again.
 
 ### Epic G: Shared high scores
-- **G1** One public board for everyone who plays, with a top 10 per setup, ranked like my own list (F2). No accounts, rooms or invite links.
+- **G1** One public top 10 for everyone who plays, over all setups, ranked by points like my own list (F2). No accounts, rooms or invite links.
 - **G2** When my win makes the top 10, I type a name, like an arcade machine, and save it. The game remembers my last name in this browser. The same name can appear more than once.
-- **G3** The win banner and the setup screen both show the board for the current setup. With no scores yet, the setup screen shows nothing extra.
+- **G3** The win banner and the setup screen both show the board. With no scores yet, the setup screen shows nothing extra.
 - **G4** Names are 1 to 10 characters, trimmed, no control characters. The database enforces this and sane ranges for moves and time.
 - **G5** If the service is down, paused, slow or blocked, the game and my own scores work as before; the board says it can't load, and a failed save can be retried.
-- **G6** The board sits behind a `SharedScores` interface (`list(key)`, `submit(key, { name, moves, seconds })`, `listAll()` (I6), all async), so the service can be swapped. With no service configured (the default, and always in `npm run dev`), nothing about it is shown.
-- **G7** A browser can only read scores and add new ones. It cannot edit or delete, or set a score's date.
+- **G6** The board sits behind a `SharedScores` interface (`list(limit)`, `submit(key, { name, moves, seconds })`, both async), so the service can be swapped. With no service configured (the default, and always in `npm run dev`), nothing about it is shown.
+- **G7** A browser can only read scores and add new ones. It cannot edit or delete, or set a score's date or points.
 
 Accepted limits: with no sign-in, anyone can use any name, fake a score or flood the board. The owner deletes bad rows in the service's dashboard. Setup steps: [`shared-scores-setup.md`](shared-scores-setup.md).
 
@@ -89,10 +89,17 @@ The setup screen follows the organization of a textbook kana chart: vowels acros
 ### Epic I: Splash screen
 - **I1** The game opens on a splash screen: the title, a Play button and everyone's top scores. Play goes to the setup screen. Leaving a game goes back to setup, not to the splash.
 - **I2** The scores roll upwards like arcade credits, in an endless loop. They stop while the pointer is over them. If my system asks for reduced motion they stand still and I can scroll them.
-- **I3** Move counts of different setups can't be compared, so the scores are grouped by setup: the best 3 games of each, for the 10 setups with the most saved games.
-- **I4** Each group is titled with its pair mode and rows: up to 5 rows by name, more as a count, and every row as "Whole chart". The title also says how the cards were shuffled, or "chart order" for older scores.
+- **I3** The roll is the top 30 games of all setups, best points first.
+- **I4** Each game shows its name, points and setup: the pair mode, the rows (up to 5 by name, more as a count, and every row as "whole chart") and the shuffle, or "chart order" for older scores.
 - **I5** With no scores yet, the splash invites me to set the first one. If the service is down, paused or slow, it says the scores can't load. Play works at once in every case. With no service configured, only the title and Play are shown.
-- **I6** `SharedScores` (G6) gains `listAll()`: the best games of all setups together, at most 1000.
+
+### Epic P: Points
+- **P1** A finished game earns 100 points a pair, less 10 for each miss (a move that found no pair) and 1 for each second.
+- **P2** Harder boards are worth more: 200 a pair with the `all` shuffle. Games from before the shuffle choice, when kana lay in chart order, are worth 50 a pair.
+- **P3** A game never earns less than 10 a pair, or more than a perfect game.
+- **P4** Scores saved before points existed are converted, not lost: setup, moves and seconds are all it takes.
+- **P5** The setup screen says how points work and what the picked setup is worth at most. The win banner shows the points and what they are made of.
+- **P6** The database works out the points itself, so ranking needs no trust in the browser's sum. A test checks that both formulas agree.
 
 ## Next milestones
 - Karuta mode: a kana sound is played (speech behind a `Speaker` interface), grab the matching card from a spread before the timer.

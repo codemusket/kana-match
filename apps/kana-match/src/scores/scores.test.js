@@ -1,59 +1,67 @@
 import { describe, it, expect } from 'vitest';
-import { setupKey, addScore, recordScore, MAX_SCORES } from './scores.js';
+import { setupKey, addScore, bestGames, recordScore, MAX_SCORES } from './scores.js';
 
-const game = (moves, day = 1, seconds = 30) => ({ moves, seconds, date: `2026-01-0${day}T12:00:00.000Z` });
+const A = { mode: 'hira-romaji', rows: ['a'], order: 'rows' };
+const A_KA = { ...A, rows: ['a', 'ka'] };
+const ranked = (...points) => points.map((p, i) => ({ points: p, id: i }));
+const game = (moves, seconds = 0, day = 1) => ({ moves, seconds, date: `2026-01-0${day}T12:00:00.000Z` });
+
+function memoryStore(saved = {}) {
+  return {
+    saved,
+    load: (k) => saved[k] ?? [],
+    loadAll: () => Object.entries(saved).map(([key, list]) => ({ setupKey: key, list })),
+    save: (k, list) => { saved[k] = list; },
+  };
+}
 
 describe('high scores', () => {
-  it('F1: each mode, row and shuffle choice has its own key, apart from the older chart-order scores', () => {
-    const keys = [
-      'hira-romaji:a', // before the shuffle choice
-      setupKey({ mode: 'hira-romaji', rows: ['a'], order: 'rows' }),
-      setupKey({ mode: 'hira-romaji', rows: ['a'], order: 'all' }),
-      setupKey({ mode: 'hira-romaji', rows: ['a', 'ka'], order: 'rows' }),
-      setupKey({ mode: 'kata-romaji', rows: ['a'], order: 'rows' }),
-    ];
+  it('F1: each mode, row and shuffle choice has its own key', () => {
+    const keys = ['hira-romaji:a', ...[A, { ...A, order: 'all' }, A_KA, { ...A, mode: 'kata-romaji' }].map(setupKey)];
     expect(new Set(keys).size).toBe(keys.length);
   });
 
-  it('F2: ranks by fewest moves and reports the rank', () => {
-    const { list, rank } = addScore([game(5), game(9)], game(7, 2));
-    expect(list.map((s) => s.moves)).toEqual([5, 7, 9]);
-    expect(rank).toBe(2);
+  it('F2: ranks by points; on a tie the earlier game stays ahead', () => {
+    const { list, rank } = addScore(ranked(900, 500), { points: 500, id: 'new' });
+    expect(list.map((s) => s.id)).toEqual([0, 1, 'new']);
+    expect(rank).toBe(3);
+    expect(addScore(ranked(900, 500), { points: 901 }).rank).toBe(1);
   });
 
-  it('F2: time breaks a tie on moves, but never beats fewer moves', () => {
-    const { list, rank } = addScore([game(5, 1, 90), game(6, 1, 40)], game(6, 2, 20));
-    expect(list).toEqual([game(5, 1, 90), game(6, 2, 20), game(6, 1, 40)]);
-    expect(rank).toBe(2);
-  });
-
-  it('F2: on a full tie the earlier game stays ahead', () => {
-    const { list, rank } = addScore([game(5, 1)], game(5, 2));
-    expect(list).toEqual([game(5, 1), game(5, 2)]);
-    expect(rank).toBe(2);
-  });
-
-  it('F2: keeps five, dropping the worst', () => {
-    const full = [5, 6, 7, 8, 9].map((m) => game(m));
-    expect(addScore(full, game(4)).list.map((s) => s.moves)).toEqual([4, 5, 6, 7, 8]);
+  it('F2: keeps five by default, and gives no rank outside the list', () => {
+    const full = ranked(9, 8, 7, 6, 5);
     expect(MAX_SCORES).toBe(5);
+    expect(addScore(full, { points: 10 }).list.map((s) => s.points)).toEqual([10, 9, 8, 7, 6]);
+    expect(addScore(full, { points: 5 })).toEqual({ list: full, rank: null });
+    expect(addScore(full, { points: 5 }, 10).rank).toBe(6);
   });
 
-  it('F2: a game outside the top five has no rank and changes nothing', () => {
-    const full = [5, 6, 7, 8, 9].map((m) => game(m));
-    expect(addScore(full, game(9, 2))).toEqual({ list: full, rank: null });
+  it('F2/P4: one list over all setups, older games included', () => {
+    const store = memoryStore({
+      'hira-romaji:a': [game(5)], // 250, chart order
+      'hira-romaji:a:rows': [game(5), game(6)], // 500, 490
+      'hira-romaji:a,ka:rows': [game(12, 30)], // 950
+    });
+    expect(bestGames(store).map((s) => [s.setupKey, s.points])).toEqual([
+      ['hira-romaji:a,ka:rows', 950], ['hira-romaji:a:rows', 500], ['hira-romaji:a:rows', 490], ['hira-romaji:a', 250]]);
   });
 
-  it('F1: recordScore loads, adds and saves under the setup key', () => {
-    const config = { mode: 'hira-romaji', rows: ['a'], order: 'rows' };
-    const saved = { [setupKey(config)]: [game(5)] };
-    const store = { load: (k) => saved[k] ?? [], save: (k, list) => { saved[k] = list; } };
-    expect(recordScore(store, config, game(6, 2))).toEqual({ list: [game(5), game(6, 2)], rank: 2 });
-    expect(saved).toEqual({ [setupKey(config)]: [game(5), game(6, 2)] });
+  it('F2: ties over setups go to the earlier game', () => {
+    const store = memoryStore({ 'hira-romaji:a:rows': [game(5, 0, 2)], 'kata-romaji:a:rows': [game(5, 0, 1)] });
+    expect(bestGames(store).map((s) => s.setupKey)).toEqual(['kata-romaji:a:rows', 'hira-romaji:a:rows']);
   });
 
-  it('G1: the list length can be changed', () => {
-    const five = [5, 6, 7, 8, 9].map((m) => game(m));
-    expect(addScore(five, game(10), 10)).toEqual({ list: [...five, game(10)], rank: 6 });
+  it('F1: recordScore saves under the setup and returns the overall list with the rank', () => {
+    const store = memoryStore({ [setupKey(A_KA)]: [game(10)], [setupKey(A)]: [game(9)] });
+    const { list, rank } = recordScore(store, A, game(5, 0, 2));
+    expect(list.map((s) => s.points)).toEqual([1000, 500, 460]);
+    expect(rank).toBe(2);
+    expect(store.saved[setupKey(A)]).toEqual([game(5, 0, 2), game(9)]);
+    expect(bestGames(store)).toEqual(list);
+  });
+
+  it('F1: a game outside the overall top five has no rank', () => {
+    const store = memoryStore({ [setupKey(A_KA)]: [10, 11, 12, 13, 14].map((m) => game(m)) });
+    expect(recordScore(store, A, game(5)).rank).toBeNull();
   });
 });

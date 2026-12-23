@@ -110,14 +110,19 @@ describe('Setup (D1)', () => {
     expect(onStart).toHaveBeenLastCalledWith({ mode: 'kata-romaji', rows: ['a', 'fa'], order: 'rows' });
   });
 
-  it('F4: shows the best games for the setup picked right now', async () => {
-    const scoresFor = ({ mode, rows }) =>
-      (mode === 'hira-romaji' && rows.join() === 'a' ? [{ moves: 6, seconds: 42, date: '2026-01-02T12:00:00.000Z' }] : []);
-    render(<Setup scoresFor={scoresFor} onStart={() => {}} />);
-    expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
-    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('6 moves');
-    await userEvent.click(screen.getByRole('radio', { name: /hiragana ↔ katakana/i }));
-    expect(screen.queryByRole('region', { name: /best games/i })).not.toBeInTheDocument();
+  it('F4: shows my best games', () => {
+    render(<Setup best={[{ setupKey: 'hira-romaji:a:rows', points: 458, moves: 6, seconds: 32, date: '2026-01-02T12:00:00.000Z' }]} onStart={() => {}} />);
+    expect(screen.getByRole('region', { name: /best games/i })).toHaveTextContent('458 points');
+  });
+
+  it('P5: says how points work and what the setup is worth', async () => {
+    render(<Setup onStart={() => {}} />);
+    expect(screen.getByText(/100 points a pair, 200 on the whole board/i)).toBeInTheDocument();
+    expect(screen.getByText('Worth up to 1,000 points')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('radio', { name: 'Whole board' }));
+    expect(screen.getByText('Worth up to 2,000 points')).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('checkbox', { name: 'a row' }));
+    await userEvent.click(screen.getByRole('checkbox', { name: 'ka row' }));
+    expect(screen.queryByText(/worth up to/i)).not.toBeInTheDocument();
   });
 });

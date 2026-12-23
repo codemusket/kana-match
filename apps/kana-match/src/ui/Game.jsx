@@ -5,6 +5,8 @@ import Card from './Card.jsx';
 import HighScores from './HighScores.jsx';
 import SharedBoard from './SharedBoard.jsx';
 import { setupKey } from '../scores/scores.js';
+import { breakdown } from '../scores/points.js';
+import { formatPoints } from './formatPoints.js';
 import { formatTime } from './formatTime.js';
 
 const NO_SCORES = { list: [], rank: null };
@@ -12,6 +14,20 @@ const secondsSince = (t) => Math.floor((Date.now() - t) / 1000);
 
 const KIND_NAMES = { hiragana: 'Hiragana', katakana: 'Katakana', romaji: 'Romaji' };
 const SIDES = ['kana', 'answers'];
+
+// How a finished game got its points.
+function Points({ result }) {
+  const { pairs, max, misses, missCost, timeCost, points } = breakdown(result);
+  return (
+    <>
+      <p className="win__points">{formatPoints(points)}</p>
+      <p className="win__sum">
+        {`${pairs} pairs +${max}, ${misses} ${misses === 1 ? 'miss' : 'misses'} −${missCost}, ${formatTime(result.seconds)} −${timeCost}`}
+        {points > max - missCost - timeCost && ` (${points} is the minimum)`}
+      </p>
+    </>
+  );
+}
 
 const start = (config, random) => newGame(buildDeck({ ...config, random }), { sides: config.order !== 'all' });
 
@@ -53,6 +69,8 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
     setSeconds(0);
     setScores(NO_SCORES);
   };
+
+  const result = { setupKey: setupKey(config), moves: game.moves, seconds };
 
   const stateOf = (id) => {
     if (game.matched.includes(id)) return 'matched';
@@ -100,12 +118,11 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
         <div className="win" role="dialog" aria-labelledby="win-title">
           <h2 id="win-title">やった！ You did it!</h2>
           <p>All pairs in {game.moves} moves.</p>
+          <Points result={result} />
           <button className="btn btn--primary" onClick={playAgain}>Play again</button>
           <button className="btn" onClick={onExit}>Change setup</button>
           <div className="win__boards">
-            {sharedScores && (
-              <SharedBoard api={sharedScores} setupKey={setupKey(config)} result={{ moves: game.moves, seconds }} />
-            )}
+            {sharedScores && <SharedBoard api={sharedScores} result={result} />}
             <HighScores {...scores} />
           </div>
         </div>
