@@ -102,7 +102,7 @@ test('katakana-hiragana mode', async ({ page }) => {
   await expect(page).toHaveScreenshot('05-hira-kata.png', { fullPage: true });
 });
 
-test('D2a/H8: a single row is one line on a wide screen, two on a narrow one, and never wraps', async ({ page }) => {
+test('D2a: a single row is one line on a wide screen, two on a narrow one, and never wraps', async ({ page }) => {
   await openSetup(page);
   await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
   await page.getByRole('button', { name: /start/i }).click();
@@ -155,16 +155,11 @@ test('H6a: one tap picks a whole section, another picks everything', async ({ pa
   await expect(page.getByText('Pairs: 0 / 104')).toBeVisible();
 });
 
-test('H2-H7: the board follows the chart, with gaps and shared readings', async ({ page }) => {
+test('D2a/H4: rows of any length stay labelled lines, and shared readings are interchangeable', async ({ page }) => {
   await openSetup(page);
   for (const row of ['a', 'ka']) await page.getByRole('checkbox', { name: `${row} row`, exact: true }).uncheck();
   for (const row of ['ya', 'wa', 'za', 'da', 'kya']) await page.getByRole('checkbox', { name: `${row} row`, exact: true }).check();
   await page.getByRole('button', { name: /start/i }).click();
-
-  const left = (id) => page.getByTestId(`card-${id}-hiragana`).evaluate((el) => Math.round(el.getBoundingClientRect().left));
-  expect(await left('yu')).toBe(await left('zu'));
-  expect(await left('yo')).toBe(await left('wo'));
-  expect(await left('n')).toBe(await left('wa'));
 
   // じ takes the "ji" card of ぢ, which leaves the other "ji" for ぢ.
   await page.getByTestId('card-ji-hiragana').click();
@@ -179,9 +174,31 @@ test('H2-H7: the board follows the chart, with gaps and shared readings', async 
   await page.getByTestId('card-kyo-hiragana').click();
   await ready(page);
   await scrollTo(page, 'top');
-  await expect(page).toHaveScreenshot('13-board-chart.png', { fullPage: true });
+  await expect(page).toHaveScreenshot('13-board-rows.png', { fullPage: true });
   await page.setViewportSize({ ...page.viewportSize(), width: 320 });
   expect(await spills(page, '.card__glyph')).toEqual([]);
+});
+
+test('D2b: a full shuffle fills one grid that fits every screen', async ({ page }) => {
+  await openSetup(page);
+  await page.getByRole('radio', { name: 'Whole board' }).check();
+  await page.getByRole('button', { name: /start/i }).click();
+  const cards = page.getByRole('group', { name: 'all cards' }).getByRole('button');
+  await expect(cards).toHaveCount(20);
+  await page.mouse.move(0, 0);
+  const tops = await cards.evaluateAll((els) => els.map((c) => Math.round(c.getBoundingClientRect().top)));
+  expect(new Set(tops).size).toBe(page.viewportSize().width > 720 ? 2 : 4);
+
+  for (const id of ['a', 'ki', 'ku']) {
+    await page.getByTestId(`card-${id}-hiragana`).click();
+    await page.getByTestId(`card-${id}-romaji`).click();
+  }
+  await page.getByTestId('card-e-hiragana').click();
+  await ready(page);
+  await scrollTo(page, 'top');
+  await expect(page).toHaveScreenshot('17-board-full-shuffle.png', { fullPage: true });
+  await page.setViewportSize({ ...page.viewportSize(), width: 320 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
 });
 
 test('keyboard play', async ({ page }) => {
@@ -258,7 +275,7 @@ async function winRowA(page) {
 test('G1-G3: I enter my name on the shared board and see it among everyone', async ({ page }) => {
   const names = ['Aki', 'Benjamin99', 'さくら', 'Dee', 'Eli', 'Fay', 'Gus', 'Hana', 'WWWWWWWWWW', 'Jo'];
   await fakeSharedBoard(page, names.map((name, i) => (
-    { id: i + 1, setup_key: 'hira-romaji:a', name, moves: 6 + i, seconds: 31 + i * 9, created_at: new Date(T0).toISOString() })));
+    { id: i + 1, setup_key: 'hira-romaji:a:rows', name, moves: 6 + i, seconds: 31 + i * 9, created_at: new Date(T0).toISOString() })));
   await openSetup(page);
   await winRowA(page);
 
@@ -295,9 +312,9 @@ test('G5: with the service down, I can still play, win and keep my own scores', 
 });
 
 const topRows = [
-  ['hira-romaji:a,ka', [['Aki', 11, 38], ['さくら', 12, 41], ['Benjamin99', 12, 55], ['Fourth', 20, 90]]],
+  ['hira-romaji:a,ka:rows', [['Aki', 11, 38], ['さくら', 12, 41], ['Benjamin99', 12, 55], ['Fourth', 20, 90]]],
   ['kata-romaji:sa', [['Hana', 6, 21], ['Jo', 7, 25]]],
-  ['hira-kata:a,ka,sa,ta,na,ha', [['WWWWWWWWWW', 48, 230]]],
+  ['hira-kata:a,ka,sa,ta,na,ha:all', [['WWWWWWWWWW', 48, 230]]],
 ].flatMap(([setup_key, games]) => games.map(([name, moves, seconds]) => ({ setup_key, name, moves, seconds })))
   .map((row, i) => ({ id: i + 1, created_at: new Date(T0).toISOString(), ...row }));
 

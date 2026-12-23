@@ -3,7 +3,7 @@ import { render, screen, fireEvent, act, within } from '@testing-library/react';
 import Splash from './Splash.jsx';
 
 const games = [
-  { id: 1, setupKey: 'hira-romaji:a,ka', name: 'Aki', moves: 11, seconds: 65, date: '2026-01-02T12:00:00Z' },
+  { id: 1, setupKey: 'hira-romaji:a,ka:rows', name: 'Aki', moves: 11, seconds: 65, date: '2026-01-02T12:00:00Z' },
   { id: 2, setupKey: 'kata-romaji:sa', name: 'Hana', moves: 12, seconds: 20, date: '2026-01-02T12:00:00Z' },
 ];
 const show = async (listAll) => {
@@ -24,7 +24,7 @@ describe('Splash', () => {
     await show(async () => games);
     const top = within(screen.getByRole('region', { name: /top scores/i }));
     expect(top.getAllByRole('heading', { level: 3 }).map((h) => h.textContent)).toEqual([
-      'Hiragana ↔ Romaji a, ka rows', 'Katakana ↔ Romaji sa row']);
+      'Hiragana ↔ Romaji a, ka rows, shuffled rows', 'Katakana ↔ Romaji sa row, chart order']);
     expect(top.getAllByRole('listitem').map((li) => li.textContent)).toEqual(['Aki 11 moves 1:05', 'Hana 12 moves 0:20']);
   });
 

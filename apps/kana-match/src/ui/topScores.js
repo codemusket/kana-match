@@ -6,6 +6,7 @@ import { MODE_LABELS } from './Setup.jsx';
 const PER_SETUP = 3;
 const MAX_SETUPS = 10;
 const MAX_NAMED_ROWS = 5;
+const ORDER_NAMES = { rows: 'shuffled rows', all: 'full shuffle', chart: 'chart order' };
 
 export const topBySetup = (ranked) =>
   Object.entries(Object.groupBy(ranked, (s) => s.setupKey))
@@ -14,12 +15,12 @@ export const topBySetup = (ranked) =>
     .map(([setupKey, games]) => ({ setupKey, games: games.slice(0, PER_SETUP) }));
 
 export function describeSetup(setupKey) {
-  const [mode, list] = setupKey.split(':');
+  const [mode, list, order = 'chart'] = setupKey.split(':');
   const rows = list.split(',');
   const describeRows = () => {
     if (rows.length === rowsFor(mode, ROWS).length) return 'Whole chart';
     if (rows.length > MAX_NAMED_ROWS) return `${rows.length} rows`;
     return `${rows.join(', ')} ${rows.length === 1 ? 'row' : 'rows'}`;
   };
-  return { mode: MODE_LABELS[mode], rows: describeRows() };
+  return { mode: MODE_LABELS[mode], rows: describeRows(), order: ORDER_NAMES[order] };
 }

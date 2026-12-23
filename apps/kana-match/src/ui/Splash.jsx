@@ -6,10 +6,10 @@ function TopScores({ groups, ...props }) {
   return (
     <div className="roll__copy" {...props}>
       {groups.map(({ setupKey, games }) => {
-        const { mode, rows } = describeSetup(setupKey);
+        const { mode, rows, order } = describeSetup(setupKey);
         return (
           <div key={setupKey} className="roll__setup">
-            <h3>{mode} <span>{rows}</span></h3>
+            <h3>{mode} <span>{rows}, {order}</span></h3>
             <ol>
               {games.map((s) => (
                 <li key={s.id}>

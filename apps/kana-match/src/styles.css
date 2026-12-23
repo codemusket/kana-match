@@ -66,16 +66,15 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 .hud { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin-bottom: 16px; font-size: 1.1rem; }
 .hud .btn { margin-left: auto; }
 
-/* The board is the kana chart: a consonant beside each line, vowels on top. A line is always 5 columns, so it
-   never wraps. Wide screens put the matching line to the right of its kana line, narrow ones below it. */
+/* One labelled row per kana row. A line is always 5 columns, so it never wraps. Wide screens put the answers to
+   the right of their kana line, narrow ones below it. */
 .board { display: grid; gap: 14px; }
 .board__row { display: grid; grid-template-columns: 24px minmax(0, 1fr) 8px minmax(0, 1fr); gap: 10px; align-items: center; }
 .board__line { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.board__line > * { grid-row: 1; }
 .board__line + .board__line { grid-column: 4; }
-.board__consonant { color: var(--gold); font-style: italic; font-size: 1.1rem; text-align: center; }
-.board__head { position: sticky; top: 0; z-index: 1; padding: 6px 0; border-radius: 8px; background: #1d1a1acc; color: var(--gold); font-style: italic; font-size: 1.1rem; text-align: center; }
-.board__head .board__line { grid-column: 2; }
+.board__label { color: var(--gold); font-style: italic; font-size: 1.1rem; text-align: center; }
+/* A full shuffle: one plain grid. */
+.board__all { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 14px 10px; }
 
 /* Hanafuda proportions are roughly 2:3 */
 .card { container-type: inline-size; aspect-ratio: 2 / 3; border-radius: 8px; border: 0; padding: 0; cursor: pointer; position: relative;
@@ -157,6 +156,7 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
 }
 @media (max-width: 720px) {
   .board { gap: 20px; }
+  .board__all { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .board__row { grid-template-columns: 22px minmax(0, 1fr); gap: 8px 6px; }
   .board__line, .board__line + .board__line { grid-column: 2; gap: 8px; }
 }

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { buildDeck, deckLines, rowsFor, PAIR_MODES } from './deck.js';
+import { buildDeck, deckRows, rowsFor, PAIR_MODES } from './deck.js';
 import { seededRandom } from './random.js';
 
 describe('seededRandom', () => {
@@ -51,32 +51,44 @@ describe('buildDeck', () => {
     ['hira-romaji', 'hiragana', 'romaji'],
     ['kata-romaji', 'katakana', 'romaji'],
     ['hira-kata', 'hiragana', 'katakana'],
-  ])('B4: %s gives a chart-order line then a shuffled line per row', (mode, top, bottom) => {
-    const lines = deckLines(buildDeck({ mode, rows: ['a', 'ka'], random: seededRandom(1) }))
-      .flatMap((l) => l.sides.map((s) => ({ row: l.row, ...s })));
-    expect(lines.map((l) => [l.row, l.kind])).toEqual([['a', top], ['a', bottom], ['ka', top], ['ka', bottom]]);
-    const sounds = lines.map((l) => l.cards.map((c) => c.romaji));
-    const a = ['a', 'i', 'u', 'e', 'o'], ka = ['ka', 'ki', 'ku', 'ke', 'ko'];
-    expect(sounds[0]).toEqual(a);
-    expect(sounds[2]).toEqual(ka);
-    expect(sounds[1]).not.toEqual(a);
-    expect([...sounds[1]].sort()).toEqual([...a].sort());
-    expect([...sounds[3]].sort()).toEqual([...ka].sort());
+  ])('B4: %s shuffles both lines of a row, each within itself', (mode, first, second) => {
+    const deck = (seed) => deckRows(buildDeck({ mode, rows: ['a', 'ka'], random: seededRandom(seed) }));
+    const chart = { a: ['a', 'i', 'u', 'e', 'o'], ka: ['ka', 'ki', 'ku', 'ke', 'ko'] };
+    const seen = { [first]: new Set(), [second]: new Set() };
+    for (let seed = 1; seed <= 10; seed++) {
+      const rows = deck(seed);
+      expect(rows.map((r) => [r.row, r.label])).toEqual([['a', 'a'], ['ka', 'k']]);
+      for (const { row, sides } of rows) {
+        expect(sides.map((s) => s.kind)).toEqual([first, second]);
+        for (const { kind, cards } of sides) {
+          const sounds = cards.map((c) => c.romaji);
+          expect(sounds.toSorted()).toEqual(chart[row].toSorted());
+          if (row === 'a') seen[kind].add(sounds.join());
+        }
+      }
+    }
+    expect(seen[first].size).toBeGreaterThan(5);
+    expect(seen[second].size).toBeGreaterThan(5);
   });
 
-  it('H7: shuffled cards use the same chart cells as their row, gaps included', () => {
-    const [ya] = deckLines(buildDeck({ mode: 'hira-romaji', rows: ['ya'], random: seededRandom(1) }));
-    expect(ya.label).toBe('y');
-    ya.sides.forEach((s) => expect(s.cards.map((c) => c.col)).toEqual([0, 2, 4]));
+  it('B4: the two lines of a row are shuffled independently', () => {
+    const [a] = deckRows(buildDeck({ mode: 'hira-romaji', rows: ['a'], random: seededRandom(1) }));
+    const [kana, answers] = a.sides.map((s) => s.cards.map((c) => c.romaji));
+    expect(kana).not.toEqual(answers);
   });
 
-  it('H2: the wa row is two chart lines that share one shuffle', () => {
-    const deck = (seed) => deckLines(buildDeck({ mode: 'hira-romaji', rows: ['wa'], random: seededRandom(seed) }));
-    const [w, n] = deck(1);
-    expect(w.sides[0].cards.map((c) => c.face)).toEqual(['わ', 'を']);
-    expect(n.sides.map((s) => s.cards.length)).toEqual([1, 1]);
-    const underN = [1, 2, 3, 4, 5, 6, 7, 8].map((seed) => deck(seed)[1].sides[1].cards[0].face);
-    expect(new Set(underN).size).toBeGreaterThan(1);
+  it('B4: the wa row, n included, is one row', () => {
+    const rows = deckRows(buildDeck({ mode: 'hira-romaji', rows: ['wa'], random: seededRandom(1) }));
+    expect(rows.map((r) => [r.label, r.sides.map((s) => s.cards.length)])).toEqual([['w', [3, 3]]]);
+  });
+
+  it('B4: "all" mixes rows and kinds over the whole board', () => {
+    const opts = { mode: 'hira-romaji', rows: ['a', 'ka', 'sa'] };
+    const all = buildDeck({ ...opts, order: 'all', random: seededRandom(1) });
+    const byRow = buildDeck({ ...opts, random: seededRandom(1) });
+    expect(all.map((c) => c.id).toSorted()).toEqual(byRow.map((c) => c.id).toSorted());
+    expect(new Set(all.slice(0, 10).map((c) => c.row)).size).toBeGreaterThan(1);
+    expect(new Set(all.slice(0, 10).map((c) => c.kind)).size).toBe(2);
   });
 
   it('H4: same readings share a pair in romaji modes, not between hiragana and katakana', () => {

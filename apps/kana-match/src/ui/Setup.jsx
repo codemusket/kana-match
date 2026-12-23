@@ -11,6 +11,22 @@ export const MODE_LABELS = {
   'hira-kata': 'Hiragana ↔ Katakana',
 };
 
+const ORDER_LABELS = { rows: 'Within each row', all: 'Whole board' };
+
+function RadioChips({ legend, name, labels, value, onChange }) {
+  return (
+    <fieldset>
+      <legend>{legend}</legend>
+      {Object.entries(labels).map(([option, label]) => (
+        <label key={option} className="chip">
+          <input type="radio" name={name} value={option} checked={value === option} onChange={() => onChange(option)} />
+          {label}
+        </label>
+      ))}
+    </fieldset>
+  );
+}
+
 // Checks or clears a group of rows at once; half-checked while only some are picked.
 function AllToggle({ name, group, rows, onPick, children = 'All' }) {
   const count = group.filter((r) => rows.includes(r)).length;
@@ -59,12 +75,14 @@ function ChartSection({ title, lines, rows, onPick }) {
   );
 }
 
-export const DEFAULT_CONFIG = { mode: 'hira-romaji', rows: ['a', 'ka'] };
+export const DEFAULT_CONFIG = { mode: 'hira-romaji', rows: ['a', 'ka'], order: 'rows' };
 
 export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], sharedScores = null, onStart }) {
   const [mode, setMode] = useState(initial.mode);
   const [picked, setPicked] = useState(initial.rows);
+  const [order, setOrder] = useState(initial.order);
   const rows = rowsFor(mode, picked);
+  const config = { mode, rows, order };
 
   const pick = (group, on) =>
     setPicked((cur) => ROWS.filter((r) => (group.includes(r) ? on : cur.includes(r))));
@@ -72,15 +90,8 @@ export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], 
   return (
     <section className="setup">
       <h1 className="title">かなあわせ <span>Kana Match</span></h1>
-      <fieldset>
-        <legend>Match</legend>
-        {Object.entries(MODE_LABELS).map(([value, label]) => (
-          <label key={value} className="chip">
-            <input type="radio" name="mode" value={value} checked={mode === value} onChange={() => setMode(value)} />
-            {label}
-          </label>
-        ))}
-      </fieldset>
+      <RadioChips legend="Match" name="mode" labels={MODE_LABELS} value={mode} onChange={setMode} />
+      <RadioChips legend="Shuffle" name="order" labels={ORDER_LABELS} value={order} onChange={setOrder} />
       <div className="quick">
         <AllToggle name="All rows" group={rowsFor(mode, ROWS)} rows={rows} onPick={pick}>All rows</AllToggle>
       </div>
@@ -90,13 +101,13 @@ export default function Setup({ initial = DEFAULT_CONFIG, scoresFor = () => [], 
         ))}
       </div>
       <div className="start">
-        <button className="btn btn--primary" disabled={rows.length === 0} onClick={() => onStart({ mode, rows })}>
+        <button className="btn btn--primary" disabled={rows.length === 0} onClick={() => onStart(config)}>
           Start はじめ
         </button>
       </div>
       <div className="boards">
-        {sharedScores && rows.length > 0 && <SharedBoard api={sharedScores} setupKey={setupKey({ mode, rows })} />}
-        <HighScores list={scoresFor({ mode, rows })} />
+        {sharedScores && rows.length > 0 && <SharedBoard api={sharedScores} setupKey={setupKey(config)} />}
+        <HighScores list={scoresFor(config)} />
       </div>
     </section>
   );

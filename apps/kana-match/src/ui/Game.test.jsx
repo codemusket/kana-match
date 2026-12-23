@@ -25,12 +25,16 @@ describe('Game (D2/D5/D6)', () => {
     lines.forEach((l) => expect(within(l).getAllByRole('button')).toHaveLength(5));
   });
 
-  it('H7: the board is labelled like the chart', () => {
-    render(<Game config={{ mode: 'hira-romaji', rows: ['ka', 'wa'] }} random={fixedRandom} onExit={() => {}} />);
-    expect(screen.getByTestId('vowels')).toHaveTextContent('aiueo');
-    expect(screen.getAllByTestId('consonant').map((el) => el.textContent)).toEqual(['k', 'w', '']);
-    expect(screen.getAllByRole('group').map((l) => l.getAttribute('aria-label'))).toEqual([
-      'ka row, hiragana', 'ka row, romaji', 'wa row, hiragana', 'wa row, romaji', 'wa row, hiragana', 'wa row, romaji']);
+  it('D2a: each row has its chart label, and nothing hints at vowels', () => {
+    render(<Game config={{ mode: 'hira-romaji', rows: ['a', 'ka', 'wa'] }} random={fixedRandom} onExit={() => {}} />);
+    expect(screen.getAllByTestId('row-label').map((el) => el.textContent)).toEqual(['a', 'k', 'w']);
+    expect(screen.getAllByRole('group')).toHaveLength(6);
+  });
+
+  it('D2b: a full shuffle is one unlabelled board', () => {
+    render(<Game config={{ mode: 'hira-romaji', rows: ['a', 'ka'], order: 'all' }} random={fixedRandom} onExit={() => {}} />);
+    expect(screen.queryByTestId('row-label')).not.toBeInTheDocument();
+    expect(within(screen.getByRole('group', { name: 'all cards' })).getAllByRole('button')).toHaveLength(20);
   });
 
   it('mismatch flips back after the delay', () => {

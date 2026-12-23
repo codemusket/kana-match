@@ -37,38 +37,34 @@ export function chartFor(mode, rows) {
   }));
 }
 
-// Places a sound's card in the chart cell of `spot`. In romaji modes the reading decides the match,
-// so じ and ぢ share a pairId.
-const toCard = (k, kind, kinds, spot = k) => ({
+// In romaji modes the reading decides the match, so じ and ぢ share a pairId.
+const toCard = (k, kind, kinds, label) => ({
   id: `${k.id}-${kind}`,
   pairId: kinds.includes('romaji') ? k.romaji : k.id,
   row: k.row,
-  line: spot.line,
-  col: spot.col,
+  label,
   kind,
   face: k[kind],
   romaji: k.romaji,
 });
 
-// Per kana row: first kind in chart order, then the second kind shuffled over the same chart cells.
-export function buildDeck({ mode, rows, random = Math.random }) {
+// `rows`: row by row, each card kind shuffled on its own. `all`: every card anywhere.
+export function buildDeck({ mode, rows, order = 'rows', random = Math.random }) {
   const kinds = kindsOf(mode);
-  const [first, second] = kinds;
   const kana = kanaFor(mode, rows);
-  return rowsFor(mode, rows).flatMap((row) => {
+  const deck = rowsFor(mode, rows).flatMap((row) => {
     const inRow = kana.filter((k) => k.row === row);
-    return [
-      ...inRow.map((k) => toCard(k, first, kinds)),
-      ...shuffle(inRow, random).map((k, i) => toCard(k, second, kinds, inRow[i])),
-    ];
+    const label = inRow[0].line || row; // the chart leaves the vowel row blank, which says nothing on a board
+    return kinds.flatMap((kind) => shuffle(inRow, random).map((k) => toCard(k, kind, kinds, label)));
   });
+  return order === 'all' ? shuffle(deck, random) : deck;
 }
 
-// Groups a deck into chart lines, each with one side per card kind, in deck order.
-export function deckLines(cards) {
-  return chartLines(cards).map(({ row, label, items }) => ({
-    row,
-    label,
-    sides: Object.entries(Object.groupBy(items, (c) => c.kind)).map(([kind, side]) => ({ kind, cards: side })),
+// Groups a deck into labelled kana rows, each with one side per card kind, in deck order.
+export function deckRows(cards) {
+  return Object.values(Object.groupBy(cards, (c) => c.row)).map((inRow) => ({
+    row: inRow[0].row,
+    label: inRow[0].label,
+    sides: Object.entries(Object.groupBy(inRow, (c) => c.kind)).map(([kind, side]) => ({ kind, cards: side })),
   }));
 }

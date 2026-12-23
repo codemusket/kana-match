@@ -4,13 +4,15 @@ import { setupKey, addScore, recordScore, MAX_SCORES } from './scores.js';
 const game = (moves, day = 1, seconds = 30) => ({ moves, seconds, date: `2026-01-0${day}T12:00:00.000Z` });
 
 describe('high scores', () => {
-  it('F1: each mode and row choice has its own key', () => {
+  it('F1: each mode, row and shuffle choice has its own key, apart from the older chart-order scores', () => {
     const keys = [
-      setupKey({ mode: 'hira-romaji', rows: ['a'] }),
-      setupKey({ mode: 'hira-romaji', rows: ['a', 'ka'] }),
-      setupKey({ mode: 'kata-romaji', rows: ['a'] }),
+      'hira-romaji:a', // before the shuffle choice
+      setupKey({ mode: 'hira-romaji', rows: ['a'], order: 'rows' }),
+      setupKey({ mode: 'hira-romaji', rows: ['a'], order: 'all' }),
+      setupKey({ mode: 'hira-romaji', rows: ['a', 'ka'], order: 'rows' }),
+      setupKey({ mode: 'kata-romaji', rows: ['a'], order: 'rows' }),
     ];
-    expect(new Set(keys).size).toBe(3);
+    expect(new Set(keys).size).toBe(keys.length);
   });
 
   it('F2: ranks by fewest moves and reports the rank', () => {
@@ -43,7 +45,7 @@ describe('high scores', () => {
   });
 
   it('F1: recordScore loads, adds and saves under the setup key', () => {
-    const config = { mode: 'hira-romaji', rows: ['a'] };
+    const config = { mode: 'hira-romaji', rows: ['a'], order: 'rows' };
     const saved = { [setupKey(config)]: [game(5)] };
     const store = { load: (k) => saved[k] ?? [], save: (k, list) => { saved[k] = list; } };
     expect(recordScore(store, config, game(6, 2))).toEqual({ list: [game(5), game(6, 2)], rank: 2 });

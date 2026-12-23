@@ -13,23 +13,32 @@ describe('Setup (D1)', () => {
     expect(screen.getByRole('checkbox', { name: /^ka row/i })).toBeChecked();
     expect(screen.getByRole('checkbox', { name: /^sa row/i })).not.toBeChecked();
     await userEvent.click(screen.getByRole('button', { name: /start/i }));
-    expect(onStart).toHaveBeenCalledWith({ mode: 'hira-romaji', rows: ['a', 'ka'] });
+    expect(onStart).toHaveBeenCalledWith({ mode: 'hira-romaji', rows: ['a', 'ka'], order: 'rows' });
   });
 
   it('uses the initial config and lets me change mode and rows', async () => {
     const onStart = vi.fn();
-    render(<Setup initial={{ mode: 'hira-kata', rows: ['sa'] }} onStart={onStart} />);
+    render(<Setup initial={{ mode: 'hira-kata', rows: ['sa'], order: 'rows' }} onStart={onStart} />);
     expect(screen.getByRole('radio', { name: /hiragana ↔ katakana/i })).toBeChecked();
     await userEvent.click(screen.getByRole('radio', { name: /katakana ↔ romaji/i }));
     await userEvent.click(screen.getByRole('checkbox', { name: /^sa row/i }));
     await userEvent.click(screen.getByRole('checkbox', { name: /^ma row/i }));
     await userEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
     await userEvent.click(screen.getByRole('button', { name: /start/i }));
-    expect(onStart).toHaveBeenCalledWith({ mode: 'kata-romaji', rows: ['a', 'ma'] });
+    expect(onStart).toHaveBeenCalledWith({ mode: 'kata-romaji', rows: ['a', 'ma'], order: 'rows' });
+  });
+
+  it('B4: lets me choose the shuffle, within rows by default', async () => {
+    const onStart = vi.fn();
+    render(<Setup onStart={onStart} />);
+    expect(screen.getByRole('radio', { name: 'Within each row' })).toBeChecked();
+    await userEvent.click(screen.getByRole('radio', { name: 'Whole board' }));
+    await userEvent.click(screen.getByRole('button', { name: /start/i }));
+    expect(onStart).toHaveBeenCalledWith({ mode: 'hira-romaji', rows: ['a', 'ka'], order: 'all' });
   });
 
   it('disables start with no rows selected', async () => {
-    render(<Setup initial={{ mode: 'hira-romaji', rows: ['a'] }} onStart={() => {}} />);
+    render(<Setup initial={{ mode: 'hira-romaji', rows: ['a'], order: 'rows' }} onStart={() => {}} />);
     await userEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
     expect(screen.getByRole('button', { name: /start/i })).toBeDisabled();
   });
@@ -58,7 +67,7 @@ describe('Setup (D1)', () => {
     expect(all).toBeChecked();
     expect(all).not.toBePartiallyChecked();
     await userEvent.click(screen.getByRole('button', { name: /start/i }));
-    expect(onStart).toHaveBeenCalledWith({ mode: 'hira-romaji', rows: ROWS.slice(0, 26) });
+    expect(onStart).toHaveBeenCalledWith({ mode: 'hira-romaji', rows: ROWS.slice(0, 26), order: 'rows' });
     await userEvent.click(all);
     expect(all).not.toBeChecked();
     expect(all).not.toBePartiallyChecked();
@@ -67,7 +76,7 @@ describe('Setup (D1)', () => {
 
   it('H6a: a section toggle changes only its own rows', async () => {
     const onStart = vi.fn();
-    render(<Setup initial={{ mode: 'kata-romaji', rows: ['ka', 'fa'] }} onStart={onStart} />);
+    render(<Setup initial={{ mode: 'kata-romaji', rows: ['ka', 'fa'], order: 'rows' }} onStart={onStart} />);
     const section = (name) => screen.getByRole('checkbox', { name });
     await userEvent.click(section('All Dakuten and handakuten'));
     expect(section('All Dakuten and handakuten')).toBeChecked();
@@ -76,11 +85,11 @@ describe('Setup (D1)', () => {
     await userEvent.click(section('All Extra katakana'));
     await userEvent.click(section('All Extra katakana'));
     await userEvent.click(screen.getByRole('button', { name: /start/i }));
-    expect(onStart).toHaveBeenCalledWith({ mode: 'kata-romaji', rows: ['ka', 'ga', 'za', 'da', 'ba', 'pa'] });
+    expect(onStart).toHaveBeenCalledWith({ mode: 'kata-romaji', rows: ['ka', 'ga', 'za', 'da', 'ba', 'pa'], order: 'rows' });
   });
 
   it('H5/H6a: clearing all leaves hidden katakana-only rows picked', async () => {
-    render(<Setup initial={{ mode: 'hira-romaji', rows: ['fa'] }} onStart={() => {}} />);
+    render(<Setup initial={{ mode: 'hira-romaji', rows: ['fa'], order: 'rows' }} onStart={() => {}} />);
     await userEvent.click(screen.getByRole('checkbox', { name: 'All rows' }));
     await userEvent.click(screen.getByRole('checkbox', { name: 'All rows' }));
     await userEvent.click(screen.getByRole('radio', { name: /katakana ↔ romaji/i }));
@@ -90,15 +99,15 @@ describe('Setup (D1)', () => {
 
   it('H5: katakana-only rows are ignored in other modes and come back', async () => {
     const onStart = vi.fn();
-    render(<Setup initial={{ mode: 'kata-romaji', rows: ['fa'] }} onStart={onStart} />);
+    render(<Setup initial={{ mode: 'kata-romaji', rows: ['fa'], order: 'rows' }} onStart={onStart} />);
     await userEvent.click(screen.getByRole('radio', { name: /hiragana ↔ romaji/i }));
     expect(screen.getByRole('button', { name: /start/i })).toBeDisabled();
     await userEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
     await userEvent.click(screen.getByRole('button', { name: /start/i }));
-    expect(onStart).toHaveBeenLastCalledWith({ mode: 'hira-romaji', rows: ['a'] });
+    expect(onStart).toHaveBeenLastCalledWith({ mode: 'hira-romaji', rows: ['a'], order: 'rows' });
     await userEvent.click(screen.getByRole('radio', { name: /katakana ↔ romaji/i }));
     await userEvent.click(screen.getByRole('button', { name: /start/i }));
-    expect(onStart).toHaveBeenLastCalledWith({ mode: 'kata-romaji', rows: ['a', 'fa'] });
+    expect(onStart).toHaveBeenLastCalledWith({ mode: 'kata-romaji', rows: ['a', 'fa'], order: 'rows' });
   });
 
   it('F4: shows the best games for the setup picked right now', async () => {

@@ -26,8 +26,8 @@ export function getKana({ rows = ROWS, kinds = [] } = {}) {
   return ALL.filter((k) => rows.includes(k.row) && kinds.every((kind) => k[kind] !== null));
 }
 
-// Splits anything with a row and line (kana, cards) into chart lines, in order: [{ row, label, items }].
-export function chartLines(items) {
-  return Object.values(Object.groupBy(items, (k) => `${k.row}/${k.line}`))
+// Splits kana into chart lines, in order: [{ row, label, items }].
+export function chartLines(kana) {
+  return Object.values(Object.groupBy(kana, (k) => `${k.row}/${k.line}`))
     .map((line) => ({ row: line[0].row, label: line[0].line, items: line }));
 }

@@ -2,7 +2,8 @@
 // A ScoreStore is any object with load(key) -> score[] and save(key, score[]).
 export const MAX_SCORES = 5;
 
-export const setupKey = ({ mode, rows }) => `${mode}:${rows.join(',')}`;
+// Keys without an order are from before the shuffle choice, when kana lay in chart order.
+export const setupKey = ({ mode, rows, order }) => `${mode}:${rows.join(',')}:${order}`;
 
 const beats = (a, b) => a.moves < b.moves || (a.moves === b.moves && a.seconds < b.seconds);
 

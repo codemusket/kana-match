@@ -24,6 +24,7 @@ beforeAll(async () => {
   await db.exec(read('./shared-scores.sql'));
   await insert(old);
   await db.exec(read('./shared-scores-2-chart-rows.sql'));
+  await db.exec(read('./shared-scores-3-shuffle.sql'));
   kept = (await db.query('select setup_key, name, moves, seconds from public.scores')).rows;
 }, 30000);
 
@@ -58,18 +59,26 @@ describe('shared-scores.sql', () => {
     ['a time over a day', { seconds: 86401 }],
     ['unknown mode', { setup_key: 'nope:a' }],
     ['unknown row', { setup_key: 'hira-romaji:zz' }],
+    ['unknown shuffle', { setup_key: 'hira-romaji:a:zz' }],
+    ['an empty shuffle', { setup_key: 'hira-romaji:a:' }],
     ['no rows', { setup_key: 'hira-romaji:' }],
   ])('G4: rejects %s', async (_, bad) => {
     await expect(insert({ ...good, ...bad })).rejects.toThrow(/check constraint/);
   });
 
-  it('H9: the chart update keeps the scores already on the board', () => {
+  it('F1: the updates keep the scores already on the board', () => {
     expect(kept).toEqual([old]);
   });
 
   it('H1: accepts every row of the chart, alone and all together', async () => {
     for (const key of [...ROWS, ROWS.join()]) {
       await expect(insert({ ...good, setup_key: `kata-romaji:${key}` })).resolves.toBeTruthy();
+    }
+  });
+
+  it.each(['rows', 'all'])('B4: accepts the %s shuffle, with one row and with the whole chart', async (order) => {
+    for (const rows of ['a', ROWS.join()]) {
+      await expect(insert({ ...good, setup_key: `kata-romaji:${rows}:${order}` })).resolves.toBeTruthy();
     }
   });
 

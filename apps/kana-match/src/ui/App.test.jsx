@@ -76,7 +76,7 @@ describe('App', () => {
   it('G3: a shared board shows on setup and on the win banner, where I can enter my name', async () => {
     const sharedScores = {
       listAll: async () => [],
-      list: vi.fn(async (key) => (key === 'hira-romaji:a' ? [{ id: 1, name: 'Aki', moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }] : [])),
+      list: vi.fn(async (key) => (key === 'hira-romaji:a:rows' ? [{ id: 1, name: 'Aki', moves: 9, seconds: 30, date: '2026-01-02T12:00:00.000Z' }] : [])),
       submit: vi.fn(async () => ({ id: 2 })),
     };
     renderPastSplash(<App seed={3} sharedScores={sharedScores} />);
@@ -91,7 +91,7 @@ describe('App', () => {
     }
     fireEvent.change(await screen.findByRole('textbox', { name: /your name/i }), { target: { value: 'Code' } });
     fireEvent.click(screen.getByRole('button', { name: /save/i }));
-    await waitFor(() => expect(sharedScores.submit).toHaveBeenCalledWith('hira-romaji:a', { name: 'Code', moves: 5, seconds: 0 }));
+    await waitFor(() => expect(sharedScores.submit).toHaveBeenCalledWith('hira-romaji:a:rows', { name: 'Code', moves: 5, seconds: 0 }));
     await act(async () => {});
   });
 
@@ -101,6 +101,6 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('checkbox', { name: /^ka row/i }));
     fireEvent.click(screen.getByRole('checkbox', { name: /^a row/i }));
     await act(async () => {});
-    expect(sharedScores.list.mock.calls.map(([k]) => k)).toEqual(['hira-romaji:a,ka', 'hira-romaji:a']);
+    expect(sharedScores.list.mock.calls.map(([k]) => k)).toEqual(['hira-romaji:a,ka:rows', 'hira-romaji:a:rows']);
   });
 });

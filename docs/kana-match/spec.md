@@ -17,7 +17,9 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
   - `hira-kata`: hiragana card matches the same sound in katakana
 - **B2** I pick which rows to play; each kana in those rows becomes one pair (two cards).
 - **B3** Shuffling uses an injectable random source, so a seed gives the same layout every time (tests and screenshots rely on this).
-- **B4** The deck is laid out by kana row. Each row gives two lines, one per card kind: the first line is in chart order (a i u e o), the second is shuffled within that row.
+- **B4** I pick how the cards are shuffled:
+  - `rows` (default): the deck is laid out by kana row. Each row gives two lines, one per card kind, and each line is shuffled within itself. Neither side is in a predictable order.
+  - `all`: every card, kana and answers together, is shuffled over the whole board.
 
 ### Epic C: Game rules (pure engine, no UI)
 - **C1** All cards start face down.
@@ -30,7 +32,8 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 ### Epic D: Play screen
 - **D1** A setup screen lets me choose pair mode and rows, then Start.
 - **D2** Cards sit face down in a grid with a hanafuda-style back (deep red, gold border, a motif).
-- **D2a** Each line of a kana row (B4) stays on one line at every screen size and never wraps. One chosen row is therefore at most two lines (one on a wide screen, see H8).
+- **D2a** With the `rows` shuffle, each line of a kana row stays on one line at every screen size and never wraps. The answers sit to the right of their kana line on a wide screen and below it on a narrow one, so one chosen row is at most two lines. The chart's label (k, s, t...; "a" for the vowels) is beside each row.
+- **D2b** With the `all` shuffle, the cards fill one plain grid with no row labels, 10 across on a wide screen and 5 on a narrow one.
 - **D3** Face-up cards show the kana large; romaji cards show Latin text in a different style so the two kinds are told apart.
 - **D4** A matched pair shows the reading under the kana and stays visible.
 - **D5** Move counter and pairs-found counter are on screen.
@@ -42,10 +45,10 @@ Card art takes cues from hanafuda; a karuta mode is planned next.
 - **E2** Each push to `main` builds and deploys the site to GitHub Pages.
 
 ### Epic F: High scores
-- **F1** When I win, the game is saved to a top 5 list for that exact setup (pair mode + rows). Different setups never share a list, because their pair counts differ.
+- **F1** When I win, the game is saved to a top 5 list for that exact setup (pair mode + rows + shuffle). Different setups never share a list, because their pair counts or difficulty differ. Scores from before the shuffle choice, when kana lay in chart order, are kept but not mixed in: that board was easier.
 - **F2** The list is ranked by fewest moves, then by fastest time (whole seconds). On a full tie the earlier game stays ahead. A game outside the top 5 is not saved.
 - **F3** The win banner shows the list, with each game's moves, time and date. If this game made the list, its line is marked "this game".
-- **F4** The setup screen shows the list for the mode and rows picked right now, and updates as I change them. With no games yet, nothing is shown.
+- **F4** The setup screen shows the list for the mode, rows and shuffle picked right now, and updates as I change them. With no games yet, nothing is shown.
 - **F5** Scores survive a reload. They live only in this browser, behind a `ScoreStore` interface (`load(key)`, `save(key, list)`), so storage can be swapped later.
 - **F6** If storage is blocked, full or corrupt, the game still plays and wins normally.
 - **F7** A timer is on screen during play. It starts at my first flip, stops when I win, and resets on Play again.
@@ -68,7 +71,7 @@ Accepted limits: with no sign-in, anyone can use any name, fake a score or flood
 
 ## Milestone 2: Learn the chart
 
-The game follows the organization of a textbook kana chart: vowels across, consonants down, gaps where no kana exists.
+The setup screen follows the organization of a textbook kana chart: vowels across, consonants down, gaps where no kana exists.
 
 ### Epic H: The chart
 - **H1** Kana come in the chart's four sections: Basic, Dakuten and handakuten (が to ぱ), Combinations (きゃ to ぴゃ), and Extra katakana (ウィ to ヴォ).
@@ -78,15 +81,13 @@ The game follows the organization of a textbook kana chart: vowels across, conso
 - **H5** Kana that exist only in katakana (シェ, チェ, ジェ and the Extra section) appear only in `kata-romaji`. Rows picked there are ignored, not lost, when I switch to a mode without them.
 - **H6** The setup screen is the chart. Each chart row is a checkbox showing every kana with its match under it (its romaji, or its katakana in `hira-kata`).
 - **H6a** An "All" toggle picks every row, and each section has its own. Pressed when everything it covers is picked, it clears them instead. With only some picked, it shows as partly on. It covers only the rows of the current mode.
-- **H7** The board is the chart too: vowels on top, the consonant beside each line, and kana cards in their chart cells. The second line's cards are shuffled within their row, using the same cells.
-- **H8** On a wide screen the matching line sits to the right of its kana line, so the left half is the chart itself. On a narrow one it sits below.
-- **H9** The original ten row keys never change, so scores saved before the chart stay with their setup.
+- **H7** The board does not follow the chart: with kana in chart order, a card's place gives it away (see B4).
 
 ### Epic I: Splash screen
 - **I1** The game opens on a splash screen: the title, a Play button and everyone's top scores. Play goes to the setup screen. Leaving a game goes back to setup, not to the splash.
 - **I2** The scores roll upwards like arcade credits, in an endless loop. They stop while the pointer is over them. If my system asks for reduced motion they stand still and I can scroll them.
 - **I3** Move counts of different setups can't be compared, so the scores are grouped by setup: the best 3 games of each, for the 10 setups with the most saved games.
-- **I4** Each group is titled with its pair mode and rows: up to 5 rows by name, more as a count, and every row as "Whole chart".
+- **I4** Each group is titled with its pair mode and rows: up to 5 rows by name, more as a count, and every row as "Whole chart". The title also says how the cards were shuffled, or "chart order" for older scores.
 - **I5** With no scores yet, the splash invites me to set the first one. If the service is down, paused or slow, it says the scores can't load. Play works at once in every case. With no service configured, only the title and Play are shown.
 - **I6** `SharedScores` (G6) gains `listAll()`: the best games of all setups together, at most 1000.
 

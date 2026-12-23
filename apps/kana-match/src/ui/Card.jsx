@@ -11,7 +11,6 @@ export default function Card({ card, state, onFlip }) {
       className={`card card--${state} card--${card.kind}`}
       aria-label={label}
       disabled={state === 'matched'}
-      style={{ gridColumn: card.col + 1 }}
       onClick={() => onFlip(card.id)}
     >
       <span data-testid="card" data-card-id={card.id} hidden />

@@ -24,9 +24,13 @@ describe('topBySetup (I3)', () => {
 });
 
 describe('describeSetup (I4)', () => {
-  it('names the mode and up to 5 rows', () => {
-    expect(describeSetup('hira-romaji:a')).toEqual({ mode: 'Hiragana ↔ Romaji', rows: 'a row' });
-    expect(describeSetup('kata-romaji:a,ka,sa,ta,na')).toEqual({ mode: 'Katakana ↔ Romaji', rows: 'a, ka, sa, ta, na rows' });
+  it('names the mode, up to 5 rows and the shuffle', () => {
+    expect(describeSetup('hira-romaji:a:rows')).toEqual({ mode: 'Hiragana ↔ Romaji', rows: 'a row', order: 'shuffled rows' });
+    expect(describeSetup('kata-romaji:a,ka,sa,ta,na:all')).toEqual({ mode: 'Katakana ↔ Romaji', rows: 'a, ka, sa, ta, na rows', order: 'full shuffle' });
+  });
+
+  it('marks scores from before the shuffle choice', () => {
+    expect(describeSetup('hira-romaji:a').order).toBe('chart order');
   });
 
   it('counts more rows than that', () => {
