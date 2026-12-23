@@ -118,6 +118,10 @@ legend { padding: 0 6px; color: var(--gold); font-size: .85rem; letter-spacing: 
   box-shadow: 0 3px 0 #0006, 0 6px 14px #0005; transition: transform .15s ease; }
 .card:hover:not(:disabled) { transform: translateY(-3px); }
 
+/* Cards slide over each other and the side names, but never over the win banner. */
+.board, .board__all { isolation: isolate; }
+.game[data-phase='done'] :is(.board, .board__all) { visibility: hidden; } /* the cards are back in the deck */
+
 .card__back { position: absolute; inset: 0; border-radius: 8px;
   border: 5px solid var(--shu-dark);
   background:

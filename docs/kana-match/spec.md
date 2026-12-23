@@ -70,6 +70,7 @@ Accepted limits: with no sign-in, anyone can use any name, fake a score or flood
 ### Testing
 - Unit: Vitest for data, deck and engine; Testing Library for components. Full coverage target.
 - E2E: Playwright plays a seeded game to a win. Screenshots of setup, board, mid-game and win are committed under `e2e/__screenshots__`, made in the pinned Playwright Docker image (same image locally and in CI).
+- E2E tests ask for reduced motion, except the ones about motion, so the deal (Epic N) does not slow or blur them.
 - `?seed=N` in the URL fixes the shuffle for tests and screenshots.
 
 ## Milestone 2: Learn the chart
@@ -119,6 +120,14 @@ The setup screen follows the organization of a textbook kana chart: vowels acros
 - **M6** Every finished game is logged in this browser, behind a `GameLog` interface (`load()`, `save(games)`). The latest 500 are kept. If storage is blocked, full or corrupt, the game plays on as normal.
 - **M7** "Your memory" charts the perfection of my last 20 games on boards like this one, on the win banner and on the setup screen (for the picked setup). Alike means the same shuffle and a similar size (up to 5, 6 to 10, 11 to 20, 21 to 50, or over 50 pairs), because a bigger board is harder to remember. Match modes are charted together.
 - **M8** From 6 games on it says whether I am improving: the average of the latest games against the earliest ones in the chart (up to 5 each). It is as plain about a drop as about a gain. A change under 5 points counts as steady. With fewer games it says how many are still needed.
+
+### Epic N: Dealing the cards
+- **N1** A game opens with the deck at the bottom of the screen. The cards slide off it, one after another, into their places. Play again deals again.
+- **N2** After the last match I see the finished board for a moment. Then the cards turn face down and slide back into the deck, and the win banner opens.
+- **N3** Each takes under a second and a half, however many cards there are.
+- **N4** Any tap or key press skips the motion. A card can be flipped while others are still being dealt.
+- **N5** The motion never costs points: the timer still starts at my first flip (F7) and stops at the last match. The game is saved at the last match, before the cards move.
+- **N6** If my system asks for reduced motion, the board is simply there and the win banner opens at once.
 
 ## Next milestones
 - Karuta mode: a kana sound is played (speech behind a `Speaker` interface), grab the matching card from a spread before the timer.

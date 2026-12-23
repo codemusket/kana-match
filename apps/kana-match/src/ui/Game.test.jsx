@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { render, screen, within, act, fireEvent } from '@testing-library/react';
 import Game from './Game.jsx';
 
@@ -234,5 +234,98 @@ describe('Game (D2/D5/D6)', () => {
       act(() => vi.advanceTimersByTime(500));
     }
     expect(screen.getByText('All pairs in 4 moves, right on par (4).')).toBeInTheDocument();
+  });
+});
+
+describe('Game: dealing the cards (Epic N)', () => {
+  let landing; // onfinish of the card that lands last
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    window.matchMedia = () => ({ matches: false });
+    landing = null;
+    Element.prototype.animate = vi.fn(() => {
+      landing = { cancel: vi.fn(), onfinish: null };
+      return landing;
+    });
+  });
+  afterEach(() => { delete Element.prototype.animate; });
+
+  const land = () => act(() => landing.onfinish());
+  const phase = () => screen.getByTestId('game').dataset.phase;
+  const win = () => ['ya', 'yu', 'yo'].forEach((r) => {
+    fireEvent.click(screen.getByTestId(`card-${r}-hiragana`));
+    fireEvent.click(screen.getByTestId(`card-${r}-romaji`));
+  });
+  const setup = () => {
+    const onWin = vi.fn(() => ({ list: [], rank: null }));
+    render(<Game config={cfg} random={fixedRandom} onExit={() => {}} onWin={onWin} />);
+    return onWin;
+  };
+
+  it('N1/N5: deals every card, off the clock', () => {
+    setup();
+    expect(phase()).toBe('deal');
+    expect(Element.prototype.animate).toHaveBeenCalledTimes(6);
+    act(() => vi.advanceTimersByTime(3000));
+    land();
+    expect(phase()).toBe('play');
+    expect(screen.getByText('Time: 0:00')).toBeInTheDocument();
+  });
+
+  it('N2/N5: shows the finished board, collects it, then opens the banner; saved at the last match', () => {
+    const onWin = setup();
+    land();
+    win();
+    expect(onWin).toHaveBeenCalledOnce();
+    expect(phase()).toBe('admire');
+    expect(card('matched hiragana や (ya)')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /change setup/i })).toBeDisabled();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(phase()).toBe('collect');
+    expect(downCards()).toHaveLength(6);
+    expect(Element.prototype.animate).toHaveBeenCalledTimes(12);
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    land();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(onWin).toHaveBeenCalledOnce();
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    expect(phase()).toBe('deal');
+    expect(Element.prototype.animate).toHaveBeenCalledTimes(18);
+  });
+
+  it('N4: a tap or a key skips each part', () => {
+    setup();
+    fireEvent.pointerDown(document.body);
+    expect(phase()).toBe('play');
+    win();
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /play again/i }));
+    fireEvent.keyDown(document.body, { key: 'Enter' });
+    expect(phase()).toBe('play');
+    win();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(phase()).toBe('collect');
+    fireEvent.pointerDown(document.body);
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('N4: a card can be flipped while others are still being dealt', () => {
+    setup();
+    fireEvent.click(screen.getByTestId('card-ya-hiragana'));
+    expect(phase()).toBe('deal');
+    expect(downCards()).toHaveLength(5);
+  });
+
+  it('N6: with reduced motion nothing moves', () => {
+    window.matchMedia = () => ({ matches: true });
+    setup();
+    expect(phase()).toBe('play');
+    win();
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+    expect(Element.prototype.animate).not.toHaveBeenCalled();
   });
 });

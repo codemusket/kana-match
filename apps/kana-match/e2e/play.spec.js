@@ -32,7 +32,9 @@ async function fakeSharedBoard(page, rows = [], { down = false } = {}) {
 
 // The app opens on the splash screen (I1).
 const pressPlay = (page) => page.getByRole('button', { name: /^play/i }).click();
-async function openSetup(page) {
+// Without the motion of the deal (N6): only the tests about it turn that back on.
+async function openSetup(page, { reducedMotion = 'reduce' } = {}) {
+  await page.emulateMedia({ reducedMotion });
   await page.goto(`./?seed=${SEED}`);
   await pressPlay(page);
 }
@@ -433,4 +435,76 @@ test('M6-M8: my memory over past games shows on the win banner and on setup', as
   await expect(page).toHaveScreenshot('21-setup-memory.png', { fullPage: true });
   await page.setViewportSize({ ...page.viewportSize(), width: 320 });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+// Holds every sliding card at one moment, so a picture of moving cards is the same each time.
+const freezeAt = (page, ms) => page.evaluate((t) => document.querySelectorAll('.card').forEach((card) => {
+  for (const a of card.getAnimations()) { a.pause(); a.currentTime = t; }
+}), ms);
+const releaseAll = (page) => page.evaluate(() => document.querySelectorAll('.card').forEach((card) => {
+  for (const a of card.getAnimations()) a.play();
+}));
+
+test('N1-N5: cards are dealt from the deck and go back to it after a win', async ({ page }) => {
+  const game = page.getByTestId('game');
+  await openSetup(page, { reducedMotion: 'no-preference' });
+  await ready(page);
+  await page.getByRole('checkbox', { name: /^ka row/ }).uncheck();
+  // Wait inside the page: the deal is over in about a second, too short to catch from here for sure.
+  await page.evaluate(() => {
+    const animate = Element.prototype.animate;
+    Element.prototype.animate = function held(...args) {
+      const a = animate.apply(this, args);
+      a.pause();
+      return a;
+    };
+  });
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(game).toHaveAttribute('data-phase', 'deal');
+  await page.mouse.move(0, 0);
+
+  // Before the first card leaves, all of them are one pile at the bottom middle of the screen.
+  await freezeAt(page, 0);
+  const middles = () => page.locator('.card').evaluateAll((cards) => cards.map((c) => {
+    const { x, y, width, height } = c.getBoundingClientRect();
+    return [Math.round(x + width / 2), Math.round(y + height / 2)];
+  }));
+  const deck = await middles();
+  const { width, height } = await page.evaluate(() => ({ width: innerWidth, height: innerHeight }));
+  for (const [x, y] of deck) {
+    expect(Math.abs(x - width / 2)).toBeLessThanOrEqual(1);
+    expect(y).toBeGreaterThan(height / 2);
+    expect(y).toBeLessThan(height);
+  }
+  await freezeAt(page, 420);
+  await expect(page).toHaveScreenshot('22-deal.png', { animations: 'allow' });
+  await releaseAll(page);
+  await expect(game).toHaveAttribute('data-phase', 'play');
+  await expect(page.getByText('Time: 0:00')).toBeVisible();
+
+  for (const r of ['a', 'i', 'u', 'e', 'o']) {
+    await page.getByTestId(`card-${r}-hiragana`).click();
+    await page.getByTestId(`card-${r}-romaji`).click();
+  }
+  await expect(game).toHaveAttribute('data-phase', 'collect');
+  await page.mouse.move(0, 0);
+  await freezeAt(page, 500);
+  await expect(page).toHaveScreenshot('23-collect.png', { animations: 'allow' });
+  await releaseAll(page);
+  await expect(page.getByRole('dialog')).toBeVisible();
+
+  await page.getByRole('button', { name: /play again/i }).click();
+  await expect(game).toHaveAttribute('data-phase', 'deal');
+  await page.keyboard.press('Shift'); // any key skips the deal
+  await expect(game).toHaveAttribute('data-phase', 'play');
+});
+
+test('N3: even the whole chart is dealt quickly, and never makes the page wider', async ({ page }) => {
+  await openSetup(page, { reducedMotion: 'no-preference' });
+  await page.getByRole('checkbox', { name: 'All rows' }).click();
+  await page.getByRole('button', { name: /start/i }).click();
+  await expect(page.getByTestId('game')).toHaveAttribute('data-phase', 'deal');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await expect(page.getByTestId('game')).toHaveAttribute('data-phase', 'play', { timeout: 3000 });
+  expect(await page.locator('.card').evaluateAll((cards) => cards.flatMap((c) => c.getAnimations()).length)).toBe(0);
 });
