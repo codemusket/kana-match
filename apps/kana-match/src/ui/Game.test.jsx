@@ -185,7 +185,7 @@ describe('Game (D2/D5/D6)', () => {
     expect(dials()).toEqual(['75']);
     for (const r of ['ya', 'yu', 'yo']) move(r, r);
     expect(within(screen.getByRole('dialog')).getByRole('meter')).toHaveAttribute('aria-valuenow', '75');
-    expect(screen.getByText('1 avoidable miss: a card you had seen gave it away.')).toBeInTheDocument();
+    expect(screen.getByText(/^1 of 2 misses was avoidable/)).toBeInTheDocument();
     expect(onWin).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ slips: 1 }));
 
     fireEvent.click(screen.getByRole('button', { name: /play again/i }));

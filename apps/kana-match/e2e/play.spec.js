@@ -412,13 +412,13 @@ test('M1-M4: the dial drops live on an avoidable miss, and the win banner explai
     await page.getByTestId(`card-${r}-hiragana`).click();
     await page.getByTestId(`card-${r}-romaji`).click();
   }
-  await expect(page.getByText('2 avoidable misses: a card you had seen gave them away.')).toBeVisible();
+  await expect(page.getByText(/^2 of 3 misses were avoidable/)).toBeVisible();
   await expect(dial).toHaveAttribute('aria-valuenow', '83');
 });
 
 test('M6-M8: my memory over past games shows on the win banner and on setup', async ({ page }) => {
   await page.addInitScript((games) => {
-    localStorage.setItem('kana-match:games:v1', JSON.stringify(games));
+    localStorage.setItem('kana-match:games:v2', JSON.stringify(games));
   }, [5, 4, 5, 3, 3, 2, 3, 1, 1].map((slips) => ({ setupKey: 'hira-romaji:a:rows', slips, date: new Date(T0).toISOString() })));
   await openSetup(page);
   const memory = page.getByRole('region', { name: 'Your memory' });

@@ -91,7 +91,7 @@ describe('engine', () => {
     expect(g.moves).toBe(2);
   });
 
-  describe('M2: slips are misses that a card already seen gave away', () => {
+  describe('M2: slips are misses a perfect memory never makes', () => {
     const play = (g, ...ids) => ids.reduce((cur, id) => flip(settle(cur), id), g);
 
     it('a miss between unseen cards is bad luck', () => {
@@ -106,6 +106,26 @@ describe('engine', () => {
     it('picking a second card I had seen to be wrong is a slip', () => {
       const three = [...cards, { id: 'u1', pairId: 'u', kind: 'hiragana' }, { id: 'u2', pairId: 'u', kind: 'romaji' }];
       expect(play(newGame(three), 'a1', 'i2', 'u1', 'i2').slips).toBe(1);
+    });
+
+    it('starting from a seen card and guessing its match wrong is a slip', () => {
+      const three = [...cards, { id: 'u1', pairId: 'u', kind: 'hiragana' }, { id: 'u2', pairId: 'u', kind: 'romaji' }];
+      expect(play(newGame(three), 'a1', 'i2', 'a1', 'u2').slips).toBe(1);
+      expect(play(newGame(three), 'a1', 'i2', 'a1', 'a2').slips).toBe(0); // guessed right: a pair
+    });
+
+    it('with sides, a pick from a row that holds no match is a slip', () => {
+      const rows = [
+        { id: 'za1', pairId: 'za', kind: 'hiragana', row: 'za' }, { id: 'ji1', pairId: 'ji', kind: 'hiragana', row: 'za' },
+        { id: 'za2', pairId: 'za', kind: 'romaji', row: 'za' }, { id: 'ji2', pairId: 'ji', kind: 'romaji', row: 'za' },
+        { id: 'da1', pairId: 'da', kind: 'hiragana', row: 'da' }, { id: 'di1', pairId: 'ji', kind: 'hiragana', row: 'da' },
+        { id: 'da2', pairId: 'da', kind: 'romaji', row: 'da' }, { id: 'di2', pairId: 'ji', kind: 'romaji', row: 'da' },
+      ];
+      expect(play(newGame(rows, { sides: true }), 'za1', 'da2').slips).toBe(1);
+      expect(play(newGame(rows, { sides: true }), 'za1', 'ji2').slips).toBe(0);
+      expect(play(newGame(rows, { sides: true }), 'ji1', 'da2').slips).toBe(0); // the other "ji" is in that row
+      expect(play(newGame(rows, { sides: true }), 'da1', 'di2', 'di1', 'di2', 'ji1', 'da2').slips).toBe(1); // it was, but is taken
+      expect(play(newGame(rows), 'za1', 'da2').slips).toBe(0); // no rows on the whole board
     });
 
     it('R3: a card counts as seen once its move is complete', () => {

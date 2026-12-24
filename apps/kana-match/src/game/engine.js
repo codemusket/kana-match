@@ -15,10 +15,12 @@ export function isBlocked(g, id) {
   return cardOf(g, g.faceUp[0]).kind === cardOf(g, id).kind;
 }
 
-// A miss the player could have avoided: a matching card had been seen, or the second card itself had.
+// A miss that a perfect memory never makes: it only guesses between new cards, and only where a match can be.
 function isSlip(g, first, second) {
-  const matchSeen = g.seen.some((id) => !g.matched.includes(id) && isPair(cardOf(g, first), cardOf(g, id)));
-  return matchSeen || g.seen.includes(second);
+  if (g.seen.includes(first) || g.seen.includes(second)) return true;
+  const matches = g.cards.filter((c) => !g.matched.includes(c.id) && isPair(cardOf(g, first), c));
+  return matches.some((c) => g.seen.includes(c.id))
+    || (g.sides && !matches.some((c) => c.row === cardOf(g, second).row));
 }
 
 // Cards count as seen once their move is complete.

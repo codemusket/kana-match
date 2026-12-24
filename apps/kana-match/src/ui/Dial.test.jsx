@@ -11,8 +11,11 @@ describe('Dial (M1/M4)', () => {
   });
 
   it('says what the misses were', () => {
-    expect(slipsText(0)).toBe('No avoidable misses. Perfect memory!');
-    expect(slipsText(1)).toBe('1 avoidable miss: a card you had seen gave it away.');
-    expect(slipsText(3)).toBe('3 avoidable misses: a card you had seen gave them away.');
+    expect(slipsText(0, 0)).toBe('Not a single miss!');
+    expect(slipsText(0, 1)).toBe('No avoidable misses: the 1 miss was bad luck.');
+    expect(slipsText(0, 5)).toBe('No avoidable misses: all 5 were bad luck.');
+    expect(slipsText(1, 5)).toBe('1 of 5 misses was avoidable: you used a card you had seen, forgot its match, or picked the wrong row.');
+    expect(slipsText(3, 5, false)).toBe('3 of 5 misses were avoidable: you used a card you had seen or forgot its match.');
+    expect(slipsText(1, 1, false)).toBe('1 of 1 miss was avoidable: you used a card you had seen or forgot its match.');
   });
 });

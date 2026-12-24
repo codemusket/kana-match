@@ -2,7 +2,8 @@ import { PAIR_MODES, countPairs } from '../game/deck.js';
 import { parseSetupKey } from '../scores/points.js';
 
 // GameLog backed by localStorage. Prefixed because all github.io project pages share one origin.
-const KEY = 'kana-match:games:v1';
+// v1 games counted fewer kinds of slip, so they can't be compared with these.
+const KEY = 'kana-match:games:v2';
 
 // Only boards this version can still build: an unknown mode or row has no size to compare.
 function isBoard(setupKey) {

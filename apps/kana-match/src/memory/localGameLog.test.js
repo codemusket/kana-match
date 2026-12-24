@@ -13,6 +13,11 @@ describe('localGameLog (M6)', () => {
     expect(window.localStorage.key(0)).toMatch(/^kana-match:/);
   });
 
+  it('M2: leaves out games logged under the older, milder rule', () => {
+    window.localStorage.setItem('kana-match:games:v1', JSON.stringify(games));
+    expect(createLocalGameLog().load()).toEqual([]);
+  });
+
   it.each([
     ['broken JSON', '{oops'],
     ['not a list', '{"slips":5}'],

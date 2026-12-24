@@ -1,8 +1,9 @@
-export function slipsText(slips) {
-  if (slips === 0) return 'No avoidable misses. Perfect memory!';
-  return slips === 1
-    ? '1 avoidable miss: a card you had seen gave it away.'
-    : `${slips} avoidable misses: a card you had seen gave them away.`;
+// With `rows`, the board shows which row holds the match.
+export function slipsText(slips, misses, rows = true) {
+  if (misses === 0) return 'Not a single miss!';
+  if (slips === 0) return `No avoidable misses: ${misses === 1 ? 'the 1 miss was' : `all ${misses} were`} bad luck.`;
+  const why = rows ? 'used a card you had seen, forgot its match, or picked the wrong row' : 'used a card you had seen or forgot its match';
+  return `${slips} of ${misses} ${misses === 1 ? 'miss' : 'misses'} ${slips === 1 ? 'was' : 'were'} avoidable: you ${why}.`;
 }
 
 // A half-circle gauge from 0 (left) to 100 (right). With pathLength 100, a dash is a percentage.
@@ -18,7 +19,7 @@ export default function Dial({ value, large = false }) {
       aria-valuemax={100}
       aria-valuenow={value}
       aria-valuetext={`${value}%`}
-      title="Perfection: drops when a card you had already seen gave the answer away"
+      title="Perfection: drops on a miss you could have avoided, not on bad luck"
     >
       <svg viewBox="0 0 100 56" aria-hidden="true">
         <path className="dial__track" d={ARC} pathLength="100" />

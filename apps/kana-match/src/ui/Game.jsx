@@ -181,7 +181,7 @@ export default function Game({ config, random, onExit, onWin = () => NO_SCORES, 
           <p>{`All pairs in ${game.moves} moves, ${verdict}.`}</p>
           <Points result={result} />
           <Dial value={perfect} large />
-          <p className="win__sum">{slipsText(game.slips)}</p>
+          <p className="win__sum">{slipsText(game.slips, game.moves - game.matched.length / 2, game.sides)}</p>
           <button className="btn btn--primary" onClick={playAgain}>Play again</button>
           <button className="btn" onClick={onExit}>Change setup</button>
           <div className="win__boards">
